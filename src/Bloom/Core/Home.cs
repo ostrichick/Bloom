@@ -23,7 +23,7 @@ internal static class Home
 {
     public static readonly (string key, string name, string about, char glyph, bool on, int count, bool right)[] Kinds =
     {
-        ("usage", Tr("AI 사용량", "AI usage"), Tr("Claude Code · Codex에 물어본 5시간 · 주간 사용량", "5-hour and weekly usage, asked of Claude Code and Codex"), G.Model, true, 0, false),
+        ("usage", Tr("AI 사용량", "AI usage"), Tr("Claude Code · Codex · Antigravity 사용량", "Claude Code, Codex and Antigravity usage"), G.Model, true, 0, false),
         ("timers", Tr("타이머 · 알림", "Timers · reminders"), Tr("진행 중인 타이머와 알림 (있을 때만 표시)", "Running timers and reminders (only while there are some)"), G.Stopwatch, true, 3, false),
         ("week", Tr("이번 주", "This week"), Tr("오늘부터 7일의 알림 — 날짜를 누르면 캘린더", "Reminders for the next 7 days — click a day for the calendar"), G.Calendar, true, 0, false),
         ("favorites", Tr("즐겨찾기", "Favorites"), Tr("아이콘 줄 · Ctrl+1…9", "A row of icons · Ctrl+1…9"), G.Star, true, 0, true),

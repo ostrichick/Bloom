@@ -22,7 +22,7 @@ internal static class HomeViews
     {
         if (accounts.Count == 0)
         {
-            var none = Theme.T(AiUsage.Busy ? Tr("AI 사용량 조회 중…", "Checking AI usage…") : Tr("사용량 조회 실패 · Claude Code 또는 Codex 로그인 상태를 확인하고 ↻로 다시 조회하세요", "Could not get usage. Check the Claude Code or Codex sign-in, then press ↻."), 12.5, Theme.P.TextFaint);
+            var none = Theme.T(AiUsage.Busy ? Tr("AI 사용량 조회 중…", "Checking AI usage…") : Tr("사용량 조회 실패 · Claude Code · Codex 로그인 또는 Antigravity 실행 상태를 확인한 뒤 ↻를 누르세요", "Could not get usage. Check your Claude Code or Codex sign-in, or whether Antigravity is running, then press ↻."), 12.5, Theme.P.TextFaint);
             none.Margin = new Thickness(22, 2, 22, 8);
             return none;
         }
@@ -30,12 +30,12 @@ internal static class HomeViews
         int columns = Math.Min(accounts.Count, PerRow);
         for (int c = 0; c < columns; c++) grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         // 홈 편집's tools move and rename accounts: an API key's balance card is none, and stays where it is
-        var movable = accounts.Where(a => a.Balance is null).ToList();
+        var movable = accounts.Where(a => a.Balance is null && Core.AiAccounts.Find(a.Id) is not null).ToList();
         for (int i = 0; i < accounts.Count; i++)
         {
             if (i % PerRow == 0) grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             var a = accounts[i];
-            var card = Card(a, AiUsage.Who(a, accounts), edit is { } e && a.Balance is null ? CardTools(movable, movable.IndexOf(a), e) : null);
+            var card = Card(a, AiUsage.Who(a, accounts), edit is { } e && movable.Contains(a) ? CardTools(movable, movable.IndexOf(a), e) : null);
             card.Margin = new Thickness(4, i >= PerRow ? 8 : 0, 4, 0);
             Grid.SetColumn(card, i % PerRow);
             Grid.SetRow(card, i / PerRow);
@@ -152,7 +152,7 @@ internal static class HomeViews
         head.Children.Add(name);
         if (DateTime.Now - a.Fetched > TimeSpan.FromMinutes(15)) // this side failed since: its numbers are old
         {
-            var age = Theme.T(Tr($"{Ago(DateTime.Now - a.Fetched)} 전", $"{Ago(DateTime.Now - a.Fetched)} ago"), 11, Theme.P.TextFaint, Theme.Regular, false);
+            var age = Theme.T(Tr($"{Duration(DateTime.Now - a.Fetched)} 전", $"{Duration(DateTime.Now - a.Fetched)} ago"), 11, Theme.P.TextFaint, Theme.Regular, false);
             age.ToolTip = Tr("마지막으로 받은 때", "Last fetched");
             Grid.SetColumn(age, 1);
             head.Children.Add(age);
@@ -185,7 +185,7 @@ internal static class HomeViews
             if (left)
                 right.Inlines.Add(new System.Windows.Documents.Run(Tr(" 남음", " left")) { FontFamily = Theme.Sans, FontSize = 11, Foreground = Theme.P.TextDim });
             if (l.Resets is { } r)
-                right.Inlines.Add(new System.Windows.Documents.Run("  " + Ago(r - DateTime.Now)) { FontFamily = Theme.Sans, FontSize = 11, Foreground = Theme.P.TextFaint });
+                right.Inlines.Add(new System.Windows.Documents.Run("  " + Duration(r - DateTime.Now)) { FontFamily = Theme.Sans, FontSize = 11, Foreground = Theme.P.TextFaint });
             Typography.SetNumeralAlignment(right, FontNumeralAlignment.Tabular);
             Grid.SetColumn(right, 1);
             row.Children.Add(right);
@@ -252,12 +252,14 @@ internal static class HomeViews
         return g;
     }
 
-    private static string Ago(TimeSpan t)
+    internal static string Duration(TimeSpan t)
     {
         if (t.TotalMinutes < 1) return Tr("곧", "now");
-        if (t.TotalMinutes < 60) return Tr($"{(int)t.TotalMinutes}분", $"{(int)t.TotalMinutes} min");
-        if (t.TotalHours < 24) return Tr($"{(int)t.TotalHours}시간", $"{(int)t.TotalHours} h");
-        return Tr($"{(int)t.TotalDays}일", $"{(int)t.TotalDays} d");
+        int minutes = (int)t.TotalMinutes;
+        int days = minutes / 1440, hours = minutes / 60 % 24, remainder = minutes % 60;
+        if (days > 0) return Tr($"{days}일 {hours}시간 {remainder}분", $"{days} d {hours} h {remainder} min");
+        if (hours > 0) return Tr($"{hours}시간 {remainder}분", $"{hours} h {remainder} min");
+        return Tr($"{remainder}분", $"{remainder} min");
     }
 
     private static readonly string[] Weekdays = { Tr("일", "Su"), Tr("월", "Mo"), Tr("화", "Tu"), Tr("수", "We"), Tr("목", "Th"), Tr("금", "Fr"), Tr("토", "Sa") };
