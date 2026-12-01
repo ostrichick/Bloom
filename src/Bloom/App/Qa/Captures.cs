@@ -82,6 +82,7 @@ internal static partial class Captures
         ["taskbar-folders"] = TaskbarFolderScreens,
         ["taskbar-usage"] = TaskbarUsageScreens,
         ["usagecards"] = UsageCardScreens,
+        ["customusage"] = CustomUsageScreens,
         ["accent"] = AccentScreens,
         ["datawipe"] = DataWipeScreens,
         ["datadefaults"] = DataDefaultsScreens,

@@ -91,6 +91,13 @@ internal sealed partial class SettingsView
                     Launch.Open(TokenPrices.OverridePath);
                 }, null, filter)),
         });
+        Header(Tr("Antigravity 사용량 읽기", "Reading Antigravity usage"));
+        bool cliOn = AntigravityUsage.FindCli() is not null;
+        Add(Tr("Antigravity probe", "Antigravity probe"),
+            cliOn
+                ? Tr("agy CLI로 조회합니다 · 안 열려 있어도 됩니다", "Reads through the agy CLI · Antigravity itself need not run")
+                : Tr("agy CLI가 없습니다 · Antigravity를 켜면 실행 중인 language_server에서 읽습니다", "No agy CLI · reads from the running language_server while Antigravity runs"),
+            cliOn ? Theme.T(Tr("수집 중", "Collecting"), 12, Theme.P.Accent, Theme.Medium, false) : null, G.Shield, null, null, filter);
     }
 
     /// An added account's line ends in its X (로그아웃), after the AI chat chip when it has one.
