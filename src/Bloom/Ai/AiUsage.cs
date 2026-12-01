@@ -26,6 +26,7 @@ internal static class AiUsage
     private static int busy;
     private static bool tried, again, againAll;
     private static bool? available;
+    private static bool? synthetic; // Antigravity running or OpenCode installed: looked up once, again on each refresh
 
     /// A look started or ended, or one account answered (the numbers may have changed).
     public static event Action? Updated;
@@ -37,9 +38,16 @@ internal static class AiUsage
 
     public static DateTime? Fetched { get; private set; }
 
-    /// Claude Code or Codex is installed, or an API key has a balance card (ApiBalances): the block shows only then. The
-    /// CLIs are looked up once, again on each refresh (the lookups scan folders, and the home asks on every draw).
-    public static bool Available => (available ??= Find() is not (null, null)) || (madeUp is null && ApiBalances.Wanted);
+    /// Claude Code, Codex, Antigravity or OpenCode is around, or an API key has a balance card (ApiBalances): the block
+    /// shows only then. The CLIs are looked up once, again on each refresh (the lookups scan folders, and the home asks
+    /// on every draw).
+    public static bool Available => (available ??= Find() is not (null, null)) ||
+        (madeUp is null && (ApiBalances.Wanted || Synthetic));
+
+    /// Antigravity and OpenCode are not CLIs AiUsage.Find looks up: their own lookups are cached here, once and then
+    /// again on each refresh (the home asks on every draw, and process and folder scans are not free).
+    private static bool Synthetic => known.ContainsKey(AntigravityUsage.Id) || known.ContainsKey(OpenCodeUsage.Id) ||
+        (synthetic ??= AntigravityUsage.Running || AntigravityUsage.FindCli() is not null || OpenCodeUsage.Available);
 
     /// The last look at this account gave nothing (signed out, or the CLI failed); its card keeps the old numbers.
     public static bool Failed(string id) => failed.Contains(id);
@@ -57,10 +65,20 @@ internal static class AiUsage
         {
             var now = DateTime.Now;
             // the API keys' balance cards after the accounts' (the recording mode's made-up cards have none)
-            var source = madeUp ?? AiAccounts.All.Where(a => !a.Hidden).Select(a => known.GetValueOrDefault(a.Id)).OfType<UsageAccount>().Concat(ApiBalances.Cards);
+            var source = madeUp ?? AiAccounts.All.Where(a => !a.Hidden).Select(a => known.GetValueOrDefault(a.Id)).OfType<UsageAccount>()
+                .Concat(SyntheticCard(AntigravityUsage.Id, "Gemini"))
+                .Concat(SyntheticCard(OpenCodeUsage.Id, "OpenCode"))
+                .Concat(ApiBalances.Cards);
             return source.Select(a => a with { Limits = a.Limits.ConvertAll(l => l.Resets is { } r && r <= now ? l with { Percent = 0, Resets = null } : l) }).ToList();
         }
     }
+
+    /// A synthetic card: its last numbers, or (when its first look failed) an empty one that carries the failure line,
+    /// so a provider that never answered is not silent while the others have cards.
+    private static IEnumerable<UsageAccount> SyntheticCard(string id, string name) =>
+        known.TryGetValue(id, out var card) ? new[] { card }
+        : failed.Contains(id) ? new[] { new UsageAccount(name, null, new(), DateTime.Now) { Id = id } }
+        : Array.Empty<UsageAccount>();
 
     /// The timer (Host, once): the first look a little after start, then every Settings.UsageMinutes.
     public static void Start(Dispatcher ui)
@@ -146,6 +164,11 @@ internal static class AiUsage
     {
         var (claudeCli, codexCli) = Find();
         available = claudeCli is not null || codexCli is not null; // installed or removed since the last look
+        bool antigravityOn = AntigravityUsage.Running || AntigravityUsage.FindCli() is not null;
+        string? opencodeCli = OpenCodeUsage.FindCli();
+        synthetic = antigravityOn || opencodeCli is not null; // and the two whose CLIs are looked up here
+        if (!antigravityOn && (known.ContainsKey(AntigravityUsage.Id) || failed.Contains(AntigravityUsage.Id))) Forget(AntigravityUsage.Id);
+        if (opencodeCli is null && (known.ContainsKey(OpenCodeUsage.Id) || failed.Contains(OpenCodeUsage.Id))) Forget(OpenCodeUsage.Id);
         var now = DateTime.Now;
         var due = AiAccounts.All.Where(a => !a.Hidden && (all || a.IsDefault || now - asked.GetValueOrDefault(a.Id) >= TimeSpan.FromMinutes(ExtraMinutes))).ToList();
         foreach (var a in due) asked[a.Id] = now;
@@ -154,8 +177,12 @@ internal static class AiUsage
         Func<AiAccount, Task<UsageAccount?>>? chatgpt = !light && codexCli is null ? null : a => AskChatGpt(a, codexCli, light);
         var c = Task.Run(() => Each(due.Where(a => a.Kind == "claude").ToList(), claude));
         var g = Task.Run(() => Each(due.Where(a => a.Kind == "chatgpt").ToList(), chatgpt));
+        var antigravity = Task.Run(() => Each(new List<AiAccount> { new() { Id = AntigravityUsage.Id, Kind = AntigravityUsage.Id } },
+            antigravityOn ? _ => AntigravityUsage.Ask() : null));
+        var opencode = Task.Run(() => Each(new List<AiAccount> { new() { Id = OpenCodeUsage.Id, Kind = OpenCodeUsage.Id } },
+            opencodeCli is null ? null : _ => OpenCodeUsage.Ask(opencodeCli)));
         var b = Task.Run(() => Balances()); // the API keys' balances beside them: one HTTPS request each, no CLI
-        if (await c | await g | await b) Fetched = DateTime.Now;
+        if (await c | await g | await antigravity | await opencode | await b) Fetched = DateTime.Now;
     }
 
     /// The API balance cards asked again; one provider's failure keeps its old card and the others'.

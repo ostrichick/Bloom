@@ -1,6 +1,8 @@
 using System;
 using System.Runtime.InteropServices;
 using System.Threading;
+using System.Windows.Threading;
+using Bloom.Core;
 using Bloom.Native;
 using Bloom.WinKey;
 
@@ -12,6 +14,46 @@ namespace Bloom.App;
 /// frame would stall everyone's typing and Windows would silently remove the hook.
 /// Blind while an elevated window has focus (UIPI): there the elevated helper takes the press when switched on
 /// (ElevatedWinKey). Whichever hook takes a tap replays its release tagged, and the other one resyncs on it (WinTap).
+/// How far a Win tap got (Interlocked counters only; the UI thread reports them).
+/// Consumed without posted means the handoff failed; posted without fired means the hook thread
+/// never ran the message; fired without requested means the hook callback was not entered (requested
+/// is counted before SummonByKey queues the UI work, so it does not prove that work ran).
+internal static class WinKeyDiag
+{
+    public static long Consumed, Posted, PostFailed, Fired, Requested;
+    public static string Snapshot() => $"win-key: consumed={Consumed} posted={Posted} post-failed={PostFailed} fired={Fired} requested={Requested}";
+}
+
+/// Reports WinKeyDiag's counters to the log every 15 s while the ordinary hook is on (on the UI thread).
+/// Start and Stop follow the hook; Dispose stops it for good. The elevated helper's taps are not counted here.
+internal sealed class WinKeyDiagWatch : IDisposable
+{
+    private readonly DispatcherTimer timer;
+    private readonly Func<string> extra;
+    private string last = "";
+
+    /// `interval` and `report` are for tests (15 s, the log, in Bloom).
+    public WinKeyDiagWatch(Dispatcher ui, Func<string>? extra = null, TimeSpan? interval = null, Action<string>? report = null)
+    {
+        this.extra = extra ?? (() => "");
+        var write = report ?? Log.Write;
+        timer = new DispatcherTimer(DispatcherPriority.Background, ui) { Interval = interval ?? TimeSpan.FromSeconds(15) };
+        timer.Tick += (_, _) =>
+        {
+            string line = WinKeyDiag.Snapshot() + this.extra();
+            if (line != last) { last = line; write(line); }
+        };
+    }
+
+    public bool On => timer.IsEnabled;
+
+    public void Start() => timer.Start();
+
+    public void Stop() => timer.Stop();
+
+    public void Dispose() => timer.Stop();
+}
+
 internal sealed class WinKeyHook : IDisposable
 {
     private const uint WM_APP_FIRE = Win32.WM_APP + 1;
@@ -59,8 +101,15 @@ internal sealed class WinKeyHook : IDisposable
             if (tap.Key(k.vkCode, down, up, k.dwExtraInfo == WinKeyProtocol.OwnTag, ModifiersHeld))
             {
                 // swallow this release; Fire() replays it behind a mask key so Start stays closed
-                Win32.PostThreadMessage(threadId, WM_APP_FIRE, (IntPtr)k.vkCode, IntPtr.Zero);
-                return new IntPtr(1);
+                Interlocked.Increment(ref WinKeyDiag.Consumed);
+                if (Win32.PostThreadMessage(threadId, WM_APP_FIRE, (IntPtr)k.vkCode, IntPtr.Zero))
+                {
+                    Interlocked.Increment(ref WinKeyDiag.Posted);
+                    return new IntPtr(1);
+                }
+                Interlocked.Increment(ref WinKeyDiag.PostFailed);
+                // the handoff failed: passing the key through (Start opens) beats swallowing it silently
+                return Win32.CallNextHookEx(hook, nCode, wParam, lParam);
             }
         }
         return Win32.CallNextHookEx(hook, nCode, wParam, lParam);
@@ -74,6 +123,7 @@ internal sealed class WinKeyHook : IDisposable
 
     private void Fire(byte winVk)
     {
+        Interlocked.Increment(ref WinKeyDiag.Fired);
         Key(WinTap.VK_MASK, false);
         Key(WinTap.VK_MASK, true);
         Key(winVk, true);
