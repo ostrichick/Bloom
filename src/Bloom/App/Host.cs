@@ -37,6 +37,7 @@ internal sealed partial class Host
     private WinKeyHook? winKey;
     private ElevatedWinKey? winKeyAdmin;
     private bool winKeyOffered; // the reinstall of a helper of another protocol was offered this run
+    private WinKeyDiagWatch? winKeyDiag;
     private StallWatch? stalls;
     private Tray? tray;
     private Dispatcher ui = null!;
@@ -614,13 +615,21 @@ internal sealed partial class Host
         bool wantHook = Settings.Current.WinKey && !Opt.NoHook;
         if (wantHook && winKey is null)
         {
-            winKey = new WinKeyHook(SummonByKey);
+            // Requested counts the hook's own taps only: the hotkeys below share SummonByKey
+            winKey = new WinKeyHook(() =>
+            {
+                Interlocked.Increment(ref WinKeyDiag.Requested);
+                SummonByKey();
+            });
             winKey.Start();
+            winKeyDiag ??= new WinKeyDiagWatch(ui, () => $" window visible={Window.IsVisible} active={Window.IsActive}");
+            winKeyDiag.Start();
         }
         else if (!wantHook && winKey is not null)
         {
             winKey.Dispose();
             winKey = null;
+            winKeyDiag?.Stop();
         }
         // over apps run as administrator: the elevated helper beside the hook, never instead of it
         bool wantAdmin = wantHook && Settings.Current.WinKeyAdmin && ElevatedWinKey.Offered;
@@ -1062,6 +1071,7 @@ internal sealed partial class Host
         // the Win key goes back to Windows first: a tap while the saving below runs opens Start, not a launcher that is ending
         Step("win key", () => winKey?.Dispose());
         Step("win key helper", () => winKeyAdmin?.Dispose());
+        Step("win key diag", () => winKeyDiag?.Dispose());
         EcoMode.Off(); // the saving below runs at full speed
         Step("schedule", StopSchedule);
         stalls?.Dispose(); // the saving and shutting down below may hold the UI thread on purpose

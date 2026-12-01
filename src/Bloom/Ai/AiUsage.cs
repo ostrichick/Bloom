@@ -38,9 +38,11 @@ internal static class AiUsage
 
     public static DateTime? Fetched { get; private set; }
 
-    /// Claude Code, Codex, or Antigravity CLI is installed, or an API key has a balance card (ApiBalances): the block
-    /// shows only then. The CLIs are looked up once, again on each refresh (the lookups scan folders, and the home asks on every draw).
-    public static bool Available => (available ??= Find() is not (null, null, null)) || (madeUp is null && ApiBalances.Wanted);
+    /// Claude Code, Codex, Antigravity CLI, or OpenCode is installed, or an API key has a balance card (ApiBalances):
+    /// the block shows only then. The CLIs are looked up once, again on each refresh (the lookups scan folders, and the
+    /// home asks on every draw).
+    public static bool Available => (available ??= Find() is not (null, null, null)) ||
+        (madeUp is null && (ApiBalances.Wanted || OpenCodeUsage.Available));
 
     /// The last look at this account gave nothing (signed out, or the CLI failed); its card keeps the old numbers.
     public static bool Failed(string id) => failed.Contains(id);
@@ -72,10 +74,10 @@ internal static class AiUsage
         {
             var now = DateTime.Now;
             bool thirdParty = madeUp is not null || Settings.Current.GeminiThirdPartyUsage;
-            // the other PCs' accounts after this PC's, then the API keys' balance cards (the recording mode's made-up
-            // cards have neither)
+            // the other PCs' accounts after this PC's, then OpenCode, then the API keys' balance cards (the recording
+            // mode's made-up cards have none)
             var own = AiAccounts.All.Where(a => !a.Hidden).Select(a => known.GetValueOrDefault(a.Id)).OfType<UsageAccount>().ToList();
-            var source = madeUp ?? own.Concat(OtherPc(own)).Concat(ApiBalances.Cards);
+            var source = madeUp ?? own.Concat(OtherPc(own)).Concat(SyntheticCard(OpenCodeUsage.Id, "OpenCode")).Concat(ApiBalances.Cards);
             return source.Select(a => a with { Limits = VisibleLimits(a, thirdParty, now) }).ToList();
         }
     }
@@ -83,6 +85,13 @@ internal static class AiUsage
     /// The 다른 PC 계정 cards beside this PC's `own` ones; none while T3's switches are off.
     private static List<UsageAccount> OtherPc(List<UsageAccount> own) =>
         T3Usage.On ? T3OtherPc.Cards(linked, AiAccounts.All, own.Exists(c => AiAccounts.Find(c.Id)?.Kind == "gemini")) : new List<UsageAccount>();
+
+    /// A synthetic card: its last numbers, or (when its first look failed) an empty one that carries the failure line,
+    /// so a provider that never answered is not silent while the others have cards.
+    private static IEnumerable<UsageAccount> SyntheticCard(string id, string name) =>
+        known.TryGetValue(id, out var card) ? new[] { card }
+        : failed.Contains(id) ? new[] { new UsageAccount(name, null, new(), DateTime.Now) { Id = id } }
+        : Array.Empty<UsageAccount>();
 
     /// The timer (Host, once): the first look a little after start, then every Settings.UsageMinutes. It runs only
     /// while someone needs the numbers (Wanted), checked again at each settings save.
@@ -196,6 +205,8 @@ internal static class AiUsage
         // thread, their results used back here on the UI thread
         var ((claudeCli, codexCli, agyCli), instances) = await Task.Run(() => (Find(), T3Usage.Read()));
         available = claudeCli is not null || codexCli is not null || agyCli is not null; // installed or removed since the last look
+        bool opencodeOn = OpenCodeUsage.Available;
+        if (!opencodeOn && (known.ContainsKey(OpenCodeUsage.Id) || failed.Contains(OpenCodeUsage.Id))) Forget(OpenCodeUsage.Id);
         var now = DateTime.Now;
         var shown = AiAccounts.All.Where(a => !a.Hidden).ToList();
         // the accounts T3 reports (설정 > AI 'T3에서 사용량 받기'): T3's numbers at every pass, no CLI of Bloom's for them
@@ -214,8 +225,10 @@ internal static class AiUsage
         var c = Task.Run(() => Each(due.Where(a => a.Kind == "claude").ToList(), claude));
         var g = Task.Run(() => Each(due.Where(a => a.Kind == "chatgpt").ToList(), chatgpt));
         var m = Task.Run(() => Each(due.Where(a => a.Kind == "gemini").ToList(), gemini));
+        var opencode = Task.Run(() => Each(new List<AiAccount> { new() { Id = OpenCodeUsage.Id, Kind = OpenCodeUsage.Id } },
+            opencodeOn ? _ => OpenCodeUsage.Ask() : null));
         var b = Task.Run(() => Balances()); // the API keys' balances beside them: one HTTPS request each, no CLI
-        if (await c | await g | await m | await b | fromT3.Count > 0 | linked.Count > 0) Fetched = DateTime.Now;
+        if (await c | await g | await m | await opencode | await b | fromT3.Count > 0 | linked.Count > 0) Fetched = DateTime.Now;
     }
 
     /// The accounts a pass asks: none T3 reports (`fromT3`); the default ones every pass, the added ones when `all` or
