@@ -16,6 +16,10 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\icon.ico</ApplicationIcon>
     <Version>1.8.2</Version>
+    <!-- this private fork keeps the official version so updates and release notes still line up; the custom build
+         says so here (docs/CUSTOM.md), without the SDK's +<commit> suffix -->
+    <InformationalVersion>1.8.2-custom.1</InformationalVersion>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <Product>Bloom</Product>
     <AssemblyTitle>Bloom</AssemblyTitle>
     <Company>Hyeon</Company>
