@@ -151,13 +151,17 @@ internal static class HomeViews
         right.Inlines.Add(new System.Windows.Documents.Run($"{Shown(l.Percent, left)}%") { FontFamily = Theme.Sans, FontSize = 11.5, FontWeight = hot ? Theme.Semi : Theme.Medium, Foreground = hot ? Theme.P.Danger : Theme.P.Text });
         if (left)
             right.Inlines.Add(new System.Windows.Documents.Run(Tr(" 남음", " left")) { FontFamily = Theme.Sans, FontSize = 11, Foreground = Theme.P.TextDim });
+        var pace = Pace(l, DateTime.Now);
+        if (pace is { } pc)
+            right.Inlines.Add(PaceRun(l.Percent, pc));
         if (l.Resets is { } r)
-            right.Inlines.Add(new System.Windows.Documents.Run("  " + Ago(r - DateTime.Now)) { FontFamily = Theme.Sans, FontSize = 11, Foreground = Theme.P.TextFaint });
+            right.Inlines.Add(new System.Windows.Documents.Run(" " + DurationShort(r - DateTime.Now)) { FontFamily = Theme.Sans, FontSize = 10.5, Foreground = Theme.P.TextFaint });
         Typography.SetNumeralAlignment(right, FontNumeralAlignment.Tabular);
         Grid.SetColumn(right, 1);
         row.Children.Add(right);
         rows.Children.Add(row);
-        rows.Children.Add(Bar(left ? Shown(l.Percent, true) : l.Percent, hot));
+        // 남은량 모드(left)의 바는 남은량을 채우므로 권장선은 Bar가 뒤집어 그린다 (색은 실제 사용량 기준).
+        rows.Children.Add(Bar(left ? Shown(l.Percent, true) : l.Percent, hot, l.Percent, pace?.Expected, left));
     }
 
     /// 홈 편집's ‹ › ✎ for a card (as a block has ▲ ▼ ✕).
@@ -465,28 +469,121 @@ internal static class HomeViews
         return button;
     }
 
-    /// A limit's tooltip line: the percent and the reset.
+    /// A limit's tooltip line: the percent, the recommended pace and the reset.
     private static string Tip(UsageLimit l, bool left)
     {
         string line = $"{l.Title}: {Shown(l.Percent, left)}%" + (left ? Tr(" 남음", " left") : "");
+        if (Pace(l, DateTime.Now) is { } pace)
+        {
+            int side = PaceSide(pace), e = (int)Math.Round(pace.Expected), d = (int)Math.Round(Math.Abs(pace.Delta));
+            if (side < 0)
+                line += Tr($" · 권장 {e}%보다 {d}%p 여유", $" · {d}pp under the {e}% pace");
+            else if (side > 0)
+                line += Tr($" · 권장 {e}%보다 +{d}%p 초과", $" · +{d}pp over the {e}% pace");
+            else
+                line += Tr($" · 권장 {e}% pace", $" · on the {e}% pace");
+        }
         return l.Resets is { } r ? line + Tr($" · {r:M/d HH:mm} 초기화", $" · Resets {r:M/d HH:mm}") : line;
     }
 
     /// The whole percent a card shows: used, or what's left (the two always add up to 100).
     private static double Shown(double used, bool left) => left ? Math.Max(0, 100 - Math.Round(used)) : Math.Round(used);
 
-    /// A thin bar filled to percent; danger = the limit is nearly used up (≥ 90% used), either way it counts.
-    internal static FrameworkElement Bar(double percent, bool danger)
+    /// A thin bar filled to percent, with the straight-line pace as a small tick across it (null: no tick);
+    /// danger = the limit is nearly used up (≥ 90% used), either way it counts. `used` and `expected` (both the
+    /// used share of the window, in %p) decide an over-pace tick's colour; `reversed` (the bar counts what's
+    /// left) only mirrors the tick's place. TokenViews reuses the plain bar (no tick).
+    internal static FrameworkElement Bar(double percent, bool danger, double? used = null, double? expected = null, bool reversed = false)
     {
         double p = Math.Clamp(percent / 100, 0, 1);
-        var g = new Grid { Height = 4, Margin = new Thickness(0, 3, 0, 2) };
+        var g = new Grid { Height = 4, Margin = new Thickness(0, 3, 0, 2), VerticalAlignment = VerticalAlignment.Center };
         g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(Math.Max(p, 0.0001), GridUnitType.Star) });
         g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(Math.Max(1 - p, 0.0001), GridUnitType.Star) });
         g.Children.Add(new SmoothBorder { CornerRadius = Radii.Control(2), Background = Theme.P.Track });
         var fill = new SmoothBorder { CornerRadius = Radii.Control(2), Background = danger ? Theme.P.Danger : Theme.P.Accent, Visibility = p <= 0 ? Visibility.Collapsed : Visibility.Visible };
         Grid.SetColumnSpan(g.Children[0], 2);
         g.Children.Add(fill);
-        return g;
+        if (expected is not { } x)
+            return g;
+        double marker = reversed ? 100 - x : x;
+        double e = Math.Clamp(marker / 100, 0, 1);
+        bool over = OverPace(used, x);
+        var outer = new Grid { Height = 8, Margin = new Thickness(0, 1, 0, 0) };
+        outer.Children.Add(g);
+        var mg = new Grid();
+        mg.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(Math.Max(e, 0.0001), GridUnitType.Star) });
+        mg.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        mg.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(Math.Max(1 - e, 0.0001), GridUnitType.Star) });
+        var tick = new SmoothBorder
+        {
+            Width = 2,
+            Background = over ? (used is { } u && u >= 90 ? Theme.P.Danger : PaceCaution()) : Theme.P.Text,
+            Opacity = over ? 1 : 0.75,
+            CornerRadius = Radii.Control(1),
+            ToolTip = reversed
+                ? Tr($"이때 권장 {Math.Round(100 - x)}% 남음", $"Pace: {Math.Round(100 - x)}% left by now")
+                : Tr($"이때 권장 {Math.Round(x)}%", $"Pace: {Math.Round(x)}% by now"),
+        };
+        Grid.SetColumn(tick, 1);
+        mg.Children.Add(tick);
+        outer.Children.Add(mg);
+        return outer;
+    }
+
+    /// How far apart actual use may sit from the straight-line pace before the card calls it under or over (±5%p).
+    private const double PaceBand = 5;
+
+    /// The straight-line pace: how much of the window should be used up by now
+    /// (elapsed / window length), and how far actual use sits from it (actual − expected, both in %p).
+    /// Null when the provider didn't say the window length or the reset time, so there is no line to keep to.
+    internal static (double Expected, double Delta)? Pace(UsageLimit l, DateTime now)
+    {
+        if (l.WindowMins is not { } window || window <= 0 || l.Resets is not { } resets)
+            return null;
+        double expected = (window - (resets - now).TotalMinutes) / window * 100;
+        expected = Math.Clamp(expected, 0, 100);
+        return (expected, l.Percent - expected);
+    }
+
+    /// The short pace note after the percent: "−10%p" (under, quiet), "+8%p" (over, amber or red) or "20%"
+    /// (on pace, faint). The card is narrow; the tooltip (Tip) has the words. `used` decides the over-pace colour,
+    /// as the main percent does.
+    private static System.Windows.Documents.Run PaceRun(double used, (double Expected, double Delta) pace)
+    {
+        int side = PaceSide(pace), e = (int)Math.Round(pace.Expected), d = (int)Math.Round(Math.Abs(pace.Delta));
+        if (side < 0)
+            return new System.Windows.Documents.Run(Tr($" −{d}%p", $" −{d}pp")) { FontFamily = Theme.Sans, FontSize = 10.5, Foreground = Theme.P.TextDim };
+        if (side > 0)
+            return new System.Windows.Documents.Run(Tr($" +{d}%p", $" +{d}pp")) { FontFamily = Theme.Sans, FontSize = 10.5, Foreground = used >= 90 ? Theme.P.Danger : PaceCaution() };
+        return new System.Windows.Documents.Run($" ·{e}%") { FontFamily = Theme.Sans, FontSize = 10.5, Foreground = Theme.P.TextFaint };
+    }
+
+    private static Brush PaceCaution()
+    {
+        var b = new SolidColorBrush(Theme.P.Dark ? Color.FromRgb(0xE8, 0xB0, 0x4A) : Color.FromRgb(0xB0, 0x6A, 0x00));
+        b.Freeze();
+        return b;
+    }
+
+    /// True when actual use sits more than PaceBand above the straight-line pace, whichever way the bar is drawn.
+    internal static bool OverPace(double? used, double expected) => used is { } u && u - expected > PaceBand;
+
+    /// The same band, classified once for the tick, the compact note and the tooltip: -1 under, 0 on pace, 1 over.
+    /// The comparison is on the raw difference; only what is shown is rounded.
+    internal static int PaceSide((double Expected, double Delta) pace) =>
+        pace.Delta < -PaceBand ? -1 : pace.Delta > PaceBand ? 1 : 0;
+
+    /// The same span in the card's own room: "2시간 59분" is too wide beside the percent and the pace note on a
+    /// four-card row, so the reset line rounds up and uses the compact h/m/d ("3h", "12d"), in both languages; the
+    /// tooltip has the exact local time.
+    internal static string DurationShort(TimeSpan t)
+    {
+        if (t.TotalMinutes < 1) return Tr("곧", "now");
+        int minutes = (int)t.TotalMinutes;
+        int days = minutes / 1440, hours = minutes / 60 % 24, remainder = minutes % 60;
+        if (days > 0) return $"{days + (hours > 0 || remainder > 0 ? 1 : 0)}d";
+        if (hours > 0) return $"{hours + (remainder > 0 ? 1 : 0)}h";
+        return $"{remainder}m";
     }
 
     private static string Ago(TimeSpan t)
