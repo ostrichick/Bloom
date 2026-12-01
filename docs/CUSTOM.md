@@ -1,0 +1,70 @@
+# This fork's custom changes
+
+`origin` is the official repository (`hyeon1035298/Bloom`); this checkout carries a few local features on top of it.
+They live in two commits above the official tag, so an upstream update stays a short rebase:
+
+```
+a554235  official 1.7.0
+    └── Custom: usage pace, Antigravity/OpenCode usage cards, River and Inception providers, Win key hook diagnostics
+          └── Custom: 1.7.0-custom.1 identification and notes
+```
+
+## What is custom
+
+- **AI usage pace**: each limit shows how far use sits from the straight-line pace ("10%p under", "+8%p over",
+  "on the 20% pace") and a tick on the bar marks where the line is. Used and remaining modes both work; the tick's
+  over/under colour is decided from actual use, never from the mirrored marker position.
+- **Antigravity and OpenCode usage cards**: read through the `agy` CLI first (Antigravity need not run), else the
+  running Antigravity `language_server`; OpenCode through its CLI database. Both are synthetic cards: no rename or
+  reorder controls, and a failure says how to refresh them instead of offering a sign-in button.
+- **River and Inception API providers**: River's own inference endpoint with the current DeepSeek release preferred,
+  and Inception's `mercury-3`.
+- **Win key hook diagnostics**: `win-key: consumed=… posted=… post-failed=… fired=… requested=…` is logged every 15 s
+  while the ordinary hook is on. `requested` counts only the hook's own taps, not the Alt+Space hotkey. A failed
+  handoff passes the key through instead of swallowing it. The elevated helper is not counted.
+
+## Version and updates
+
+- `<Version>` stays `1.7.0` so the official release notes and update check keep working. The custom build is marked
+  only by `<InformationalVersion>1.7.0-custom.1</InformationalVersion>` (no `+<commit>` suffix).
+- 설정 › 정보 still shows `1.7.0`, because `ReleaseNotes.Current` reads the numeric assembly version.
+- **Do not install this build with the setup file if the custom features must survive**: the installed app updates
+  itself from the official repository and an official release would replace it. Development runs with
+  `Bloom.exe --data <folder>` do not update themselves.
+- Releasing this fork would need a separate review of the updater and release-note source.
+
+## Updating from upstream
+
+1. `git fetch origin`
+2. `git switch -c update/upstream-<version> origin/main`
+3. Apply the custom patch with both endpoints pinned (never `HEAD` after switching):
+
+   ```powershell
+   git diff --binary --full-index --output="$env:TEMP\custom.patch" <last-base> <custom-head> -- . ':(exclude)tests' ':(exclude)CHANGELOG.md' ':(exclude)src/Bloom/Bloom.csproj'
+   git apply --3way "$env:TEMP\custom.patch"
+   ```
+
+4. Resolve conflicts in `AiUsage.cs`, `HomeViews.cs`, `Core/Home.cs`, `Host.cs`, `SettingsView.Accounts.cs` and
+   `Bloom.csproj` (River/Inception and the Win key hook have been stable).
+5. Keep the two commits above; bump `1.7.0-custom.N` when the custom side changes.
+6. Build and test (below), then switch `main` only after the result is verified.
+
+## Tests and QA
+
+Upstream keeps `tests/` out of the repository. This checkout keeps two untracked copies (both in `.git/info/exclude`):
+`tests-local/` (adapted to the current APIs) and `tests-original/` (pristine, from the last custom base).
+
+```powershell
+dotnet build src\Bloom\Bloom.csproj -c Debug
+dotnet run --project tests-local\Bloom.Tests      # "all N passed", exit code = failures
+```
+
+Usage-card pictures over made-up numbers only (safe to look at and share):
+
+```powershell
+Bloom.exe --capture <folder> --qa-set customusage --data <temp> --lang en
+Bloom.exe --capture <folder> --qa-set usagecards --data <temp> --lang en
+```
+
+The `home` and `usage` sets read this PC's real home data and collectors; their screenshots and `usage.txt` can hold
+account information, so do not share them.
