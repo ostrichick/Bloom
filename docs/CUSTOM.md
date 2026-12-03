@@ -4,9 +4,9 @@
 They live in two commits above the official tag, so an upstream update stays a short rebase:
 
 ```
-a554235  official 1.7.0
+37fe758  official 1.8.2
     └── Custom: usage pace, Antigravity/OpenCode usage cards, River and Inception providers, Win key hook diagnostics
-          └── Custom: 1.7.0-custom.2 identification and notes
+          └── Custom: 1.8.2-custom.1 identification and notes
 ```
 
 ## What is custom
@@ -31,9 +31,9 @@ a554235  official 1.7.0
 
 ## Version and updates
 
-- `<Version>` stays `1.7.0` so the official release notes and update check keep working. The custom build is marked
-  only by `<InformationalVersion>1.7.0-custom.2</InformationalVersion>` (no `+<commit>` suffix).
-- 설정 › 정보 still shows `1.7.0`, because `ReleaseNotes.Current` reads the numeric assembly version.
+- `<Version>` stays `1.8.2` so the official release notes and update check keep working. The custom build is marked
+  only by `<InformationalVersion>1.8.2-custom.1</InformationalVersion>` (no `+<commit>` suffix).
+- 설정 › 정보 still shows `1.8.2`, because `ReleaseNotes.Current` reads the numeric assembly version.
 - **Do not install this build with the setup file if the custom features must survive**: the installed app updates
   itself from the official repository and an official release would replace it. Development runs with
   `Bloom.exe --data <folder>` do not update themselves.
@@ -52,7 +52,7 @@ a554235  official 1.7.0
 
 4. Resolve conflicts in `AiUsage.cs`, `HomeViews.cs`, `Core/Home.cs`, `Host.cs`, `SettingsView.Accounts.cs` and
    `Bloom.csproj` (River/Inception and the Win key hook have been stable).
-5. Keep the two commits above; bump `1.7.0-custom.N` when the custom side changes.
+5. Keep the two commits above; bump `1.8.2-custom.N` when the custom side changes.
 6. Build and test (below), then switch `main` only after the result is verified.
 
 ## Tests and QA
