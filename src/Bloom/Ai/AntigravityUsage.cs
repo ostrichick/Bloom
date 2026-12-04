@@ -136,11 +136,30 @@ internal static class AntigravityUsage
     {
         try
         {
+            // `usage --json` answers the quota directly: no model turn and no agent runtime, so the
+            // helper process `-p /usage` could start (the one that opened a console window) never runs.
             var psi = OneShot.Psi(cli);
-            psi.ArgumentList.Add("-p");
-            psi.ArgumentList.Add("/usage");
+            // "true", not "1": the CLI ignores "1" and its background updater re-runs agy.exe in a
+            // console of its own every 15 minutes (that console is the window this call used to open).
+            psi.Environment["AGY_CLI_DISABLE_AUTO_UPDATE"] = "true";
+            psi.ArgumentList.Add("usage");
+            psi.ArgumentList.Add("--json");
             var (code, output, _) = await OneShot.RunCli(psi, "", CancellationToken.None);
-            if (code == 0 && ParseAgy(output) is { } card) return card;
+            string text = output;
+            if (code == 0)
+            {
+                try
+                {
+                    using var doc = JsonDocument.Parse(output);
+                    if (doc.RootElement.TryGetProperty("response", out var answer) && answer.ValueKind == JsonValueKind.String)
+                        text = answer.GetString() ?? "";
+                }
+                catch (JsonException)
+                {
+                    /* not JSON: the text is read as it is */
+                }
+            }
+            if (code == 0 && ParseAgy(text) is { } card) return card;
             if (DateTime.Now - lastCliFailLog > TimeSpan.FromMinutes(10))
             {
                 lastCliFailLog = DateTime.Now;
@@ -155,7 +174,7 @@ internal static class AntigravityUsage
         }
     }
 
-    /// The agy CLI's own answer (`agy -p /usage`): group, window and remaining percent per line,
+    /// The agy CLI's own answer (`agy usage --json`, its `response`): group, window and remaining percent per line,
     /// e.g. `Gemini Models\tWeekly Limit Remaining\t100%\t2026-12-01T00:35:55Z`. Remaining, like
     /// the quota summary: used is 100 minus it.
     internal static UsageAccount? ParseAgy(string text, DateTime? at = null)
