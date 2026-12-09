@@ -1,12 +1,13 @@
 # This fork's custom changes
 
-`origin` is the official repository (`hyeon1035298/Bloom`); this checkout carries a few local features on top of it.
-They live in two commits above the official tag, so an upstream update stays a short rebase:
+`upstream` is the official repository (`hyeon1035298/Bloom`); `origin` is this fork. This checkout carries a few
+local features on top of the official tag, so an upstream update stays a short rebase:
 
 ```
 da490d0  official 1.14.4
     └── Custom: usage pace, OpenCode usage card, River and Inception providers, Win key hook diagnostics
           └── Custom: 1.14.4-custom.1 identification and notes
+                └── Fix OpenCode failure card and home edit tools
 ```
 
 ## What is custom
@@ -44,8 +45,8 @@ during this rebase so the two do not fight over the same card.
 
 ## Updating from upstream
 
-1. `git fetch origin`
-2. `git switch -c update/upstream-<version> origin/main`
+1. `git fetch upstream`
+2. `git switch -c update/upstream-<version> upstream/main`
 3. Apply the custom patch with both endpoints pinned (never `HEAD` after switching):
 
    ```powershell
