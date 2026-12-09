@@ -22,7 +22,7 @@ internal static class HomeViews
     {
         if (accounts.Count == 0)
         {
-            var none = Theme.T(AiUsage.Busy ? Tr("AI 사용량 조회 중…", "Checking AI usage…") : Tr("사용량 조회 실패 · Claude Code · Codex · Antigravity CLI 로그인 상태를 확인하고 ↻로 다시 조회하세요", "Failed to fetch usage · Check your Claude Code, Codex, or Antigravity CLI sign-in and click ↻ to retry"), 12.5, Theme.P.TextFaint);
+            var none = Theme.T(AiUsage.Busy ? Tr("AI 사용량 조회 중…", "Checking AI usage…") : Tr("사용량 조회 실패 · Claude Code · Codex · Antigravity CLI · OpenCode 로그인 상태를 확인하고 ↻로 다시 조회하세요", "Failed to fetch usage · Check your Claude Code, Codex, Antigravity CLI, or OpenCode sign-in and click ↻ to retry"), 12.5, Theme.P.TextFaint);
             none.Margin = new Thickness(22, 2, 22, 8);
             return none;
         }
