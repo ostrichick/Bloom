@@ -52,7 +52,7 @@ internal static class HomeViews
 
     private const int PerRow = 4;
 
-    private static bool Movable(UsageAccount a) => a.Balance is null && !a.OtherPc;
+    private static bool Movable(UsageAccount a) => a.Balance is null && !a.OtherPc && a.Id != OpenCodeUsage.Id;
 
     /// A card narrower than this (three in a 360 px home column are about 100) keeps less room at its sides, so its
     /// name and a limit's "5시간" stay whole beside the numbers.
@@ -321,7 +321,8 @@ internal static class HomeViews
     {
         var account = Core.AiAccounts.Find(a.Id);
         string? alias = account?.Alias is { Length: > 0 } words ? words : null;
-        bool failed = account is not null && AiUsage.Failed(a.Id);
+        bool openCode = a.Id == OpenCodeUsage.Id;
+        bool failed = (account is not null || openCode) && AiUsage.Failed(a.Id);
         var pages = failed ? new List<(string? Group, List<UsageLimit> Limits)>() : LimitPages(a.Limits);
         int page = pages.Count > 1 && CardPages.TryGetValue(a.Id, out int saved) && saved >= 0 && saved < pages.Count ? saved : 0;
 
@@ -364,13 +365,16 @@ internal static class HomeViews
         }
         stack.Children.Add(Shared(head, "UsageHead"));
         bool left = Core.Settings.Current.UsageLeft;
-        if (failed) // signed out: no old bars, the way back instead
+        if (failed) // signed out: no old bars, the way back instead; OpenCode has no sign-in of Bloom's
         {
-            var need = Theme.T(Tr("로그인이 풀려 사용량을 받지 못했습니다", "Signed out — could not fetch usage"), 11, Theme.P.TextDim, Theme.Regular, false);
+            string needText = account is not null
+                ? Tr("로그인이 풀려 사용량을 받지 못했습니다", "Signed out — could not fetch usage")
+                : Tr("로그인 필요 · OpenCode를 실행해 갱신하세요", "Sign-in needed · run OpenCode to refresh it");
+            var need = Theme.T(needText, 11, account is not null ? Theme.P.TextDim : Theme.P.Danger, Theme.Regular, false);
             need.TextWrapping = TextWrapping.Wrap;
             need.Margin = new Thickness(0, 0, 0, 8);
             stack.Children.Add(need);
-            stack.Children.Add(SignInAgain(account!, openAccounts));
+            if (account is not null) stack.Children.Add(SignInAgain(account, openAccounts));
         }
         var rows = new StackPanel { Opacity = stale ? 0.55 : 1 };
         void RenderPage()
