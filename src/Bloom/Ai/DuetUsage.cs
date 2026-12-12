@@ -55,7 +55,7 @@ internal static class DuetUsage
             foreach (string org in orgs)
             {
                 using var req = new HttpRequestMessage(HttpMethod.Get, $"{Api}/organizations/{org}/usage?cedar_ember=1");
-                req.Headers.TryAddWithoutValidation("Cookie", cookie);
+                BrowserHeaders(req, cookie);
                 using var res = await Http.SendAsync(req).ConfigureAwait(false);
                 if (res.StatusCode is HttpStatusCode.Unauthorized)
                 {
@@ -91,20 +91,27 @@ internal static class DuetUsage
         }
     }
 
-    /// The pasted text as a Cookie header: the `sessionKey=…` pair alone when it is in there (the one cookie the web
-    /// usage calls need), the whole trimmed header otherwise, and a bare value (no `=`) given the pair's name.
+    /// The pasted text as a Cookie header: a bare value (no `=`) given the pair's name, anything else (a lone
+    /// `sessionKey=…` pair or a whole browser Cookie header) as pasted. The web endpoint answers 403 to a lone
+    /// sessionKey from a non-browser client (verified 2026-12-12) while the browser's full jar goes through, so a
+    /// full header is sent whole now.
     internal static string? SessionCookie(string? pasted)
     {
         if (string.IsNullOrWhiteSpace(pasted)) return null;
         string text = pasted.Trim();
         if (text.StartsWith("cookie:", StringComparison.OrdinalIgnoreCase)) text = text[7..].Trim();
-        foreach (string pair in text.Split(';'))
-        {
-            string p = pair.Trim();
-            if (p.StartsWith("sessionKey=", StringComparison.Ordinal)) return p;
-        }
         if (!text.Contains('=') && !text.Contains(';') && !text.Contains(' ')) return "sessionKey=" + text;
         return text.Length > 0 ? text : null;
+    }
+
+    /// The browser shape of the web calls (the endpoint is behind the same bot checks as the site itself).
+    private static void BrowserHeaders(HttpRequestMessage req, string cookie)
+    {
+        req.Headers.TryAddWithoutValidation("Cookie", cookie);
+        req.Headers.TryAddWithoutValidation("Referer", "https://claude.ai/");
+        req.Headers.TryAddWithoutValidation("Sec-Fetch-Dest", "empty");
+        req.Headers.TryAddWithoutValidation("Sec-Fetch-Mode", "cors");
+        req.Headers.TryAddWithoutValidation("Sec-Fetch-Site", "same-origin");
     }
 
     /// Every organization the cookie's account belongs to: a personal account has its own beside any API one.
@@ -112,7 +119,7 @@ internal static class DuetUsage
     {
         var uuids = new List<string>();
         using var req = new HttpRequestMessage(HttpMethod.Get, $"{Api}/organizations");
-        req.Headers.TryAddWithoutValidation("Cookie", cookie);
+        BrowserHeaders(req, cookie);
         using var res = await Http.SendAsync(req).ConfigureAwait(false);
         if (!res.IsSuccessStatusCode)
         {
@@ -196,8 +203,9 @@ internal static class DuetUsage
     {
         // a fixed browser-shaped endpoint: a redirect would forward the cookie somewhere Bloom did not name
         var http = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromSeconds(15) };
-        http.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36");
+        http.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36");
         http.DefaultRequestHeaders.Accept.ParseAdd("application/json");
+        http.DefaultRequestHeaders.AcceptLanguage.ParseAdd("ko-KR,ko;q=0.9,en;q=0.8");
         return http;
     }
 
