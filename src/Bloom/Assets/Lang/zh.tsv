@@ -42,8 +42,8 @@ AI could not access the required files. Check file permissions and send again.	A
 The selected AI model is unavailable. Choose a different model and send again.	所选 AI 模型不可用。请选择其他模型后重新发送。
 Did not receive an AI response. Please send again. If this persists, check your sign-in and internet connection.	未收到 AI 回答。请重新发送。如果问题持续，请检查登录状态和网络连接。
 5-hour	5 小时
-Weekly	每周
 {0} 5-hour	{0} 5 小时
+Weekly	每周
 {0} Weekly	{0} 每周
 No model	无模型
 (Recommended)	(推荐)
@@ -99,6 +99,10 @@ Email draft\n\n> Attached are the notes from the last meeting. Send feedback by 
 Summary\n\n- **Goal**: 45% repeat buyers next quarter\n- **Method**: a follow-up email within 7 days of the first order\n- **Next steps**: assign an owner and write the email	摘要\n\n- **目标**：下季度复购率 45%\n- **方法**：首次购买后 7 天内发送后续邮件\n- **后续步骤**：指定负责人并撰写邮件
 Weekend plan\n\n1. **Saturday morning**: market and brunch\n2. **Afternoon**: walk by the sea\n3. **Sunday**: café, then home	周末安排\n\n1. **周六上午**：逛市场并吃早午餐\n2. **下午**：海边散步\n3. **周日**：去咖啡馆后回家
 Task steps\n\n1. **Split** the work into small tasks.\n2. **Order** tasks by urgency.\n3. **Mark** completed tasks.	操作步骤\n\n1. 将工作**拆分**为小任务。\n2. 按紧急程度**排序**。\n3. **标记**已完成的任务。
+Duet credit	Duet 额度
+Used	已用
+Claude Duet promotional credit. Resets weekly; unused credit expires.	Claude Duet 推广额度。每周重置，未用完的额度会过期。
+Claude Credits	Claude 额度
 Model for coding and general tasks	适用于编程与常规任务的模型
 Model for complex tasks	适用于复杂任务的模型
 Previous-generation model	上一代模型
@@ -109,6 +113,9 @@ Previous-generation fast model	旧版快速模型
 Cannot generate icons in recording mode	录制模式下无法生成图标
 No response from Claude. Please try again.	Claude 未返回响应。请重试。
 Could not read the icon. Please draw it again.	无法读取图标。请重新绘制。
+Additional tokens	额外令牌
+ left	 剩余
+Additional tokens, separate from the weekly allowance.	独立于每周限额的额外令牌。
 Default model	默认模型
 Trimming long tool outputs as the chat grew long…	对话较长，正在精简较长的工具输出…
 Summarizing earlier messages as the chat grew long…	对话较长，正在总结前文内容…
@@ -125,6 +132,8 @@ Retrying…	正在重试…
 Command executed.	已执行命令。
 No response from ChatGPT. Please try again.	ChatGPT 未返回响应。请重试。
 Codex response failed · Please try again	Codex 响应失败 · 请重试
+5h	5小时
+Monthly	月度
 Summarize	总结摘要
 Translate	翻译
 Spelling · Grammar	拼写 · 语法纠错
@@ -183,7 +192,6 @@ Not signed in · Please try again	未登录 · 请重试
 Balance	余额
 Remaining credits in your OpenRouter account.	OpenRouter 账户的剩余额度。
 Remaining amount on this API key's usage limit.	此 API 密钥使用限额中的剩余金额。
-Used	已用
 Total amount spent with this API key. Account balance can only be checked with a management key.	此 API 密钥目前已使用的金额。账户余额仅可通过管理密钥查询。
 DeepSeek account balance (including topped-up and granted balance).	DeepSeek 账户余额（含充值余额与赠送余额）。
 Skipped MCP server {0} for this chat due to an insecure configuration (unencrypted http URL or restricted headers).	MCP 服务器 {0} 包含不安全的配置（未加密的 http 地址或不允许发送的请求头），已在本次对话中跳过。
@@ -1365,7 +1373,7 @@ Search like ‘install vlc’ and press Enter — installs via Windows winget wi
 End Processes	结束进程
 Find and force quit unresponsive apps	查找并关闭无响应的程序
 Visualize disk space and clean up large files	可视化查看磁盘空间并清理大文件
-5-hour and weekly usage for Claude Code · Codex	Claude Code · Codex 的 5 小时与每周使用量
+Claude Code, Codex, Antigravity, OpenCode, Duet and Muse usage	Claude Code · Codex · Antigravity · OpenCode · Duet · Muse 用量
 Token Usage	Token 使用量
 Est. API cost · Tokens · Calls · Cache hit rate · Scans full history once in background on first enable · Excludes compacted Codex logs	API 折算费用 · Token · 调用次数 · 缓存命中率 · 首次开启时在后台扫描全部历史记录 · 不含已压缩的 Codex 记录
 Token Chart	Token 图表
@@ -1529,10 +1537,17 @@ Target Language	目标语言
 Target language (Auto: Korean to English, other languages to Korean)	目标语言（自动：韩语译为英语，其他语言译为韩语）
 PC language	电脑语言
 Reading screen…	正在读取屏幕…
+Translating with Google Lens…	Google 智能镜头翻译中…
+Google Lens · 1 call	Google 智能镜头 · 1 次调用
+Google Lens · {0} calls	Google 智能镜头 · {0} 次调用
+{0} · 1 call	{0} · 调用 1 次
+{0} · {1} calls	{0} · 调用 {1} 次
+Google Lens unavailable, translated with AI	Google 智能镜头不可用，已改用 AI 翻译
 Bloom Live Translation	Bloom 实时翻译
 Bloom Translation	Bloom 翻译
 Live Translation	实时翻译
 Translation	翻译
+Switch translation method (AI or Google Lens, also saved in Settings)	切换翻译方式（AI 或 Google 智能镜头，也会保存到设置）
 Change translation engine (also saved to Settings)	切换翻译引擎（同时保存至设置）
 Thinking: {0}	思考 {0}
 Thinking level (higher levels are slower and use more quota · also saved to Settings)	思考深度（越高越慢且消耗更多额度 · 同时保存至设置）
@@ -1540,11 +1555,16 @@ Resume	继续
 Pause	暂停
 Retranslate	重新翻译
 Read in {0}	已按{0}识别
-{0} · 1 call	{0} · 调用 1 次
-{0} · {1} calls	{0} · 调用 {1} 次
  · Paused	 · 已暂停
  · Reading every {0:0.#}s	 · 每 {0} 秒读取一次
 Translating…	正在翻译…
+Translate with Google Lens	使用 Google 智能镜头翻译
+Sends the translation area to Google Lens to read and translate it. Check these points before using it.	会将翻译区域的画面发送到 Google 智能镜头进行识别和翻译。使用前请先了解以下几点。
+An image of the translation area is sent to Google.	翻译区域的画面图片会发送到 Google。
+Google does not publicly offer this method, and its terms do not allow this use.	这不是 Google 公开提供的方式，也不符合 Google 的使用条款。
+Google may stop this from working without notice, and frequent use can temporarily block your IP.	Google 可能不经通知就停用此方式，频繁使用还可能导致 IP 被暂时封禁。
+It works without signing in to a Google account, and no account details are sent.	发送时无需登录 Google 账号，也不会附带任何账号信息。
+Use Google Lens	使用 Google 智能镜头
 No Input	无输入
 Minimum interval is 30 minutes	最短间隔为 30 分钟
 Maximum interval is 365 days	间隔最长可设为 365 天
@@ -1849,9 +1869,8 @@ Unsaved Changes	未保存的修改
 Your edits have not been saved to the file yet. Saving will overwrite the file with this text.	修改尚未保存到文件。保存后将用当前内容覆盖文件。
 Don't save	不保存
 Checking AI usage…	正在查询 AI 用量…
-Failed to fetch usage · Check your Claude Code, Codex, or Antigravity CLI sign-in and click ↻ to retry	获取用量失败 · 请检查 Claude Code、Codex 或 Antigravity CLI 的登录状态，并点击 ↻ 重试
+Failed to fetch usage · Check your Claude Code, Codex, Antigravity CLI, or OpenCode sign-in and click ↻ to retry	无法获取用量 · 请检查 Claude Code · Codex · Antigravity CLI · OpenCode 的登录状态，并点 ↻ 重试
 Click to switch model group	点击切换模型分组
- left	 剩余
 Move earlier	前移
 Move later	后移
 Change display name	修改显示名称
@@ -1861,11 +1880,24 @@ Show fewer	减少数量
 {0} columns	{0}列
 Columns	列
 Window too narrow, showing {0}	窗口较窄，显示为{0}列
+Needs refresh	待更新
+Received {0}. Updates while T3 runs on both PCs	{0} 获取。两台 PC 都开着 T3 时会自动更新。
 {0} ago	{0}前
 Last updated	上次更新时间
 Signed out — could not fetch usage	登录已失效，无法获取用量
+Could not fetch the Duet credit · Refresh the claude.ai cookie in Settings > AI Accounts	无法获取 Duet 额度 · 请在设置 > AI 账户中更新 claude.ai Cookie
+Could not fetch Muse usage · Refresh the muse.ai cookie in Settings > AI Accounts	无法获取 Muse 用量 · 请在设置 > AI 账户中更新 muse.ai Cookie
+Sign-in needed · run OpenCode to refresh it	需要登录 · 请运行 OpenCode 刷新
 Sign In Again	重新登录
+ · {0}pp under the {1}% pace	 · 比建议的 {1}% 少用 {0}%p
+ · +{0}pp over the {1}% pace	 · 比建议的 {1}% 多用 +{0}%p
+ · on the {0}% pace	 · 与建议节奏 {0}% 一致
  · Resets {0:M/d HH:mm}	 · {0} 重置
+Pace: {0}% left by now	此时建议剩余 {0}%
+Pace: {0}% by now	此时建议 {0}%
+ −{0}pp	 −{0}%p
+ +{0}pp	 +{0}%p
+now	马上
 Soon	即将
 Sun	日
 Mon	一
@@ -2516,6 +2548,13 @@ Antigravity CLI Installation Guide	Antigravity CLI 安装指南
 Install and sign in to agy CLI to view Gemini usage	安装并登录 agy CLI 以查看 Gemini 用量
 Show Claude & GPT limits too	同时显示 Claude 和 GPT 额度
 When off, shows only Gemini 5-hour and weekly limits. When on, switches 2 lines at a time inside the card	关闭时仅显示 Gemini 5 小时和每周额度。开启后在卡片内每次切换 2 行显示
+Web Usage Cards	网页用量卡片
+Claude Duet Credit	Claude Duet 额度
+Paste a cookie to show the Claude Duet $500/week credit on Home · Unofficial, subject to change	粘贴 Cookie 后将在主页显示 Claude Duet 每周 $500 额度 · 非官方 API，可能会变更
+Sign in to claude.ai in your browser, open DevTools (F12) > Network, pick any claude.ai request, and paste the sessionKey=... part of its Cookie request header here. The cookie is encrypted and stored only on this PC and used only to read claude.ai usage.	在浏览器登录 claude.ai，打开开发者工具 (F12) > 网络，选择任意 claude.ai 请求，复制其 Cookie 请求头中的 sessionKey=... 部分粘贴到这里。Cookie 仅加密保存在本机，仅用于读取 claude.ai 用量。
+Muse (muse.ai)	Muse (muse.ai)
+Paste a cookie to show the muse.ai Free plan's weekly usage on Home · Unofficial, subject to change	粘贴 Cookie 后将在主页显示 muse.ai 免费版的每周用量 · 非官方 API，可能会变更
+Sign in to muse.ai in your browser, open DevTools (F12) > Network, pick any muse.ai request, and paste its Cookie request header here. The cookie is encrypted and stored only on this PC and used only to read muse.ai usage.	在浏览器登录 muse.ai，打开开发者工具 (F12) > 网络，选择任意 muse.ai 请求，复制其 Cookie 请求头粘贴到这里。Cookie 仅加密保存在本机，仅用于读取 muse.ai 用量。
 Usage	用量
 Headless only while fetching: Claude ~470 MB for 4s · Codex ~110 MB for 1s · Antigravity ~170 MB for 3s	仅在获取时无窗口运行：Claude 约 470 MB 4 秒 · Codex 约 110 MB 1 秒 · Antigravity 约 170 MB 3 秒
 Refresh Interval	刷新间隔
@@ -2641,6 +2680,12 @@ Change Key	更换密钥
 Delete Key	删除密钥
 Delete the {0} API key and model list from this PC.	从此电脑删除 {0} API 密钥和模型列表。
 Connected. Loaded {0} models.	连接成功，已加载 {0} 个模型。
+Cookie saved · Encrypted on this PC only	Cookie 已保存 · 仅加密保存在本机
+Cookie encrypted and stored only on this PC · Used only to read usage	仅加密保存在本机的 Cookie · 仅用于读取用量
+Change Cookie	更换 Cookie
+Delete Cookie	删除 Cookie
+Deletes the cookie stored on this PC. Its Home card goes with it.	删除本机保存的 Cookie，其主页卡片也会一并消失。
+Open Site	打开网站
 Add Bookmark Folder…	添加书签文件夹…
 {0} bookmarks found · If your browser isn't listed, choose its profile or User Data folder	已找到 {0} 个书签 · 列表中没有的浏览器，请选择其配置文件或 User Data 文件夹
 Browser folder to read bookmarks from	读取书签的浏览器文件夹
@@ -3405,17 +3450,3 @@ What's this error?	这报错啥意思
 Path not found.	提示找不到路径
 Everything with just the Win key.	一个 Win 键，搞定一切。
 Have settings from another PC?	如果有其他电脑上的设置
-Needs refresh	待更新
-Received {0}. Updates while T3 runs on both PCs	{0} 获取。两台 PC 都开着 T3 时会自动更新。
-Translating with Google Lens…	Google 智能镜头翻译中…
-Google Lens · 1 call	Google 智能镜头 · 1 次调用
-Google Lens · {0} calls	Google 智能镜头 · {0} 次调用
-Google Lens unavailable, translated with AI	Google 智能镜头不可用，已改用 AI 翻译
-Switch translation method (AI or Google Lens, also saved in Settings)	切换翻译方式（AI 或 Google 智能镜头，也会保存到设置）
-Translate with Google Lens	使用 Google 智能镜头翻译
-Sends the translation area to Google Lens to read and translate it. Check these points before using it.	会将翻译区域的画面发送到 Google 智能镜头进行识别和翻译。使用前请先了解以下几点。
-An image of the translation area is sent to Google.	翻译区域的画面图片会发送到 Google。
-Google does not publicly offer this method, and its terms do not allow this use.	这不是 Google 公开提供的方式，也不符合 Google 的使用条款。
-Google may stop this from working without notice, and frequent use can temporarily block your IP.	Google 可能不经通知就停用此方式，频繁使用还可能导致 IP 被暂时封禁。
-It works without signing in to a Google account, and no account details are sent.	发送时无需登录 Google 账号，也不会附带任何账号信息。
-Use Google Lens	使用 Google 智能镜头

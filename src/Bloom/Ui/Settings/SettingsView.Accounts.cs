@@ -77,6 +77,19 @@ internal sealed partial class SettingsView
                 },
                 filter);
         ApiKeyRows(filter);
+        Header(Tr("웹 사용량 카드", "Web Usage Cards"));
+        WebCookieRow(Tr("Claude Duet 크레딧", "Claude Duet Credit"),
+            Tr("쿠키를 붙여넣으면 Claude Duet $500/주 크레딧을 홈에 표시합니다 · 공식 API가 아니라 바뀔 수 있음", "Paste a cookie to show the Claude Duet $500/week credit on Home · Unofficial, subject to change"),
+            DuetUsage.KeyId, DuetUsage.Id, "https://claude.ai",
+            Tr("브라우저에서 claude.ai에 로그인한 뒤 개발자 도구(F12) > 네트워크에서 아무 claude.ai 요청이나 선택하고, 요청 헤더의 Cookie에서 sessionKey=... 부분을 복사해 붙여넣으세요. 쿠키는 이 PC에만 암호화하여 저장하며 claude.ai 사용량 조회에만 사용합니다.",
+                "Sign in to claude.ai in your browser, open DevTools (F12) > Network, pick any claude.ai request, and paste the sessionKey=... part of its Cookie request header here. The cookie is encrypted and stored only on this PC and used only to read claude.ai usage."),
+            filter);
+        WebCookieRow(Tr("Muse (muse.ai)", "Muse (muse.ai)"),
+            Tr("쿠키를 붙여넣으면 muse.ai 무료 요금제의 주간 사용량을 홈에 표시합니다 · 공식 API가 아니라 바뀔 수 있음", "Paste a cookie to show the muse.ai Free plan's weekly usage on Home · Unofficial, subject to change"),
+            MuseAiUsage.KeyId, MuseAiUsage.Id, "https://muse.ai",
+            Tr("브라우저에서 muse.ai에 로그인한 뒤 개발자 도구(F12) > 네트워크에서 아무 muse.ai 요청이나 선택하고, 요청 헤더의 Cookie 값을 복사해 붙여넣으세요. 쿠키는 이 PC에만 암호화하여 저장하며 muse.ai 사용량 조회에만 사용합니다.",
+                "Sign in to muse.ai in your browser, open DevTools (F12) > Network, pick any muse.ai request, and paste its Cookie request header here. The cookie is encrypted and stored only on this PC and used only to read muse.ai usage."),
+            filter);
         Header(Tr("사용량", "Usage"));
         Tip(Tr("받을 때만 창 없이: Claude 약 470 MB 4초 · Codex 약 110 MB 1초 · Antigravity 약 170 MB 3초", "Headless only while fetching: Claude ~470 MB for 4s · Codex ~110 MB for 1s · Antigravity ~170 MB for 3s"));
         Choice(Tr("새로 받는 간격", "Refresh Interval"), Tr($"추가한 계정은 {AiUsage.ExtraMinutes}분마다 · 홈의 ↻는 모든 계정", $"Added accounts every {AiUsage.ExtraMinutes} min · ↻ on Home refreshes all accounts"),

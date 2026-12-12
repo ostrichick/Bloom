@@ -52,7 +52,8 @@ internal static class HomeViews
 
     private const int PerRow = 4;
 
-    private static bool Movable(UsageAccount a) => a.Balance is null && !a.OtherPc && a.Id != OpenCodeUsage.Id;
+    private static bool Movable(UsageAccount a) =>
+        a.Balance is null && !a.OtherPc && a.Id is not (OpenCodeUsage.Id or DuetUsage.Id or MuseAiUsage.Id);
 
     /// A card narrower than this (three in a 360 px home column are about 100) keeps less room at its sides, so its
     /// name and a limit's "5시간" stay whole beside the numbers.
@@ -321,15 +322,18 @@ internal static class HomeViews
     {
         var account = Core.AiAccounts.Find(a.Id);
         string? alias = account?.Alias is { Length: > 0 } words ? words : null;
-        bool openCode = a.Id == OpenCodeUsage.Id;
-        bool failed = (account is not null || openCode) && AiUsage.Failed(a.Id);
+        bool synthetic = a.Id is OpenCodeUsage.Id or DuetUsage.Id or MuseAiUsage.Id;
+        bool failed = (account is not null || synthetic) && AiUsage.Failed(a.Id);
         var pages = failed ? new List<(string? Group, List<UsageLimit> Limits)>() : LimitPages(a.Limits);
         int page = pages.Count > 1 && CardPages.TryGetValue(a.Id, out int saved) && saved >= 0 && saved < pages.Count ? saved : 0;
 
         var stack = new StackPanel();
         // [mark][name] … [plan badge][pager][age] on one line, the name ending in … when it doesn't fit (CardHead)
-        // another PC's account: its kind's company logo (it has no AiAccount, so no logo of the user's)
-        string? logo = account is not null ? Ai.UsageIcons.Shown(account) : a.OtherPc && a.Kind is { } kind ? Ai.OfficialLogos.For(kind) : null;
+        // another PC's account: its kind's company logo (it has no AiAccount, so no logo of the user's); the Duet
+        // card wears Anthropic's mark the same way, the other synthetic cards a letter tile
+        string? logo = account is not null ? Ai.UsageIcons.Shown(account)
+            : a.Id == DuetUsage.Id ? Ai.OfficialLogos.For("claude")
+            : a.OtherPc && a.Kind is { } kind ? Ai.OfficialLogos.For(kind) : null;
         var mark = UsageLogo.Mark(logo, UsageLogo.Letter(a.Name, account?.Kind ?? a.Kind), 16);
         mark.Margin = new Thickness(0, 0, 6, 0);
         var name = Theme.T(alias ?? a.Name, 12.5, Theme.P.Text, Theme.Semi);
@@ -365,11 +369,15 @@ internal static class HomeViews
         }
         stack.Children.Add(Shared(head, "UsageHead"));
         bool left = Core.Settings.Current.UsageLeft;
-        if (failed) // signed out: no old bars, the way back instead; OpenCode has no sign-in of Bloom's
+        if (failed) // signed out: no old bars, the way back instead; the synthetic cards have no sign-in of Bloom's
         {
             string needText = account is not null
                 ? Tr("로그인이 풀려 사용량을 받지 못했습니다", "Signed out — could not fetch usage")
-                : Tr("로그인 필요 · OpenCode를 실행해 갱신하세요", "Sign-in needed · run OpenCode to refresh it");
+                : a.Id == DuetUsage.Id
+                    ? Tr("Duet 크레딧을 받지 못했습니다 · 설정 > AI 계정에서 claude.ai 쿠키를 갱신하세요", "Could not fetch the Duet credit · Refresh the claude.ai cookie in Settings > AI Accounts")
+                    : a.Id == MuseAiUsage.Id
+                        ? Tr("Muse 사용량을 받지 못했습니다 · 설정 > AI 계정에서 muse.ai 쿠키를 갱신하세요", "Could not fetch Muse usage · Refresh the muse.ai cookie in Settings > AI Accounts")
+                        : Tr("로그인 필요 · OpenCode를 실행해 갱신하세요", "Sign-in needed · run OpenCode to refresh it");
             var need = Theme.T(needText, 11, account is not null ? Theme.P.TextDim : Theme.P.Danger, Theme.Regular, false);
             need.TextWrapping = TextWrapping.Wrap;
             need.Margin = new Thickness(0, 0, 0, 8);
@@ -388,7 +396,7 @@ internal static class HomeViews
         }
         RenderPage();
         if (rows.Children.Count > 0) stack.Children.Add(rows);
-        if (a.Balance is { } balance) // an API key's card: "잔액  $12.34"
+        if (!failed && a.Balance is { } balance) // an API key's card: "잔액  $12.34" (a failed synthetic card shows no old numbers)
         {
             var row = new Grid { Margin = new Thickness(0, 2, 0, 0) };
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });

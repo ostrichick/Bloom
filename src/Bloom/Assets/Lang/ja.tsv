@@ -42,8 +42,8 @@ AI could not access the required files. Check file permissions and send again.	A
 The selected AI model is unavailable. Choose a different model and send again.	選択した AI モデルは使用できません。別のモデルを選択して再送信してください。
 Did not receive an AI response. Please send again. If this persists, check your sign-in and internet connection.	AI から回答を受信できませんでした。再送信してください。繰り返される場合はログイン状態とインターネット接続を確認してください。
 5-hour	5時間
-Weekly	週間
 {0} 5-hour	{0} 5時間
+Weekly	週間
 {0} Weekly	{0} 週間
 No model	モデルなし
 (Recommended)	(おすすめ)
@@ -99,6 +99,10 @@ Email draft\n\n> Attached are the notes from the last meeting. Send feedback by 
 Summary\n\n- **Goal**: 45% repeat buyers next quarter\n- **Method**: a follow-up email within 7 days of the first order\n- **Next steps**: assign an owner and write the email	要約\n\n- **目標**: 次四半期の再購入率45%\n- **方法**: 初回購入から7日以内に案内メールを送信\n- **次の作業**: 担当者の指定とメール文面の作成
 Weekend plan\n\n1. **Saturday morning**: market and brunch\n2. **Afternoon**: walk by the sea\n3. **Sunday**: café, then home	週末の予定\n\n1. **土曜日の午前**: 市場とブランチ\n2. **午後**: 海辺を散歩\n3. **日曜日**: カフェに寄って帰宅
 Task steps\n\n1. **Split** the work into small tasks.\n2. **Order** tasks by urgency.\n3. **Mark** completed tasks.	作業の手順\n\n1. 作業を小さな単位に**分けてください**。\n2. 緊急度で**順序を決めてください**。\n3. 完了した作業に**印を付けてください**。
+Duet credit	Duet クレジット
+Used	使用済み
+Claude Duet promotional credit. Resets weekly; unused credit expires.	Claude Duet プロモーションクレジットです。毎週リセットされ、未使用分は消えます。
+Claude Credits	Claude クレジット
 Model for coding and general tasks	コーディングと一般作業用モデル
 Model for complex tasks	複雑な作業用モデル
 Previous-generation model	前世代のモデル
@@ -109,6 +113,9 @@ Previous-generation fast model	旧世代の高速モデル
 Cannot generate icons in recording mode	録画モードではアイコンを生成できません
 No response from Claude. Please try again.	Claude からの応答がありません。再試行してください。
 Could not read the icon. Please draw it again.	アイコンを読み取れませんでした。もう一度描いてください。
+Additional tokens	追加トークン
+ left	 残り
+Additional tokens, separate from the weekly allowance.	週間上限とは別枠の追加トークンです。
 Default model	既定のモデル
 Trimming long tool outputs as the chat grew long…	会話が長くなったため長いツール結果を整理中…
 Summarizing earlier messages as the chat grew long…	会話が長くなったため前半を要約中…
@@ -125,6 +132,8 @@ Retrying…	再試行中…
 Command executed.	コマンドを実行しました。
 No response from ChatGPT. Please try again.	ChatGPT からの応答がありません。再試行してください。
 Codex response failed · Please try again	Codex の応答に失敗しました · 再試行してください
+5h	5時間
+Monthly	月間
 Summarize	要約する
 Translate	翻訳する
 Spelling · Grammar	スペル · 文法を修正
@@ -183,7 +192,6 @@ Not signed in · Please try again	ログインしていません · 再試行し
 Balance	残高
 Remaining credits in your OpenRouter account.	OpenRouter アカウントの残りクレジットです。
 Remaining amount on this API key's usage limit.	この API キーの使用上限の残額です。
-Used	使用済み
 Total amount spent with this API key. Account balance can only be checked with a management key.	この API キーでこれまでに使用した金額です。アカウント残高は管理キーでのみ照会できます。
 DeepSeek account balance (including topped-up and granted balance).	DeepSeek アカウントの残高です（チャージ残高と付与残高を含む）。
 Skipped MCP server {0} for this chat due to an insecure configuration (unencrypted http URL or restricted headers).	MCP サーバー {0} は安全でない設定（暗号化されていない http アドレスまたは送信できないヘッダー）のため、この会話では除外して回答します。
@@ -1365,7 +1373,7 @@ Search like ‘install vlc’ and press Enter — installs via Windows winget wi
 End Processes	プロセス終了
 Find and force quit unresponsive apps	フリーズしたプログラムを探して終了
 Visualize disk space and clean up large files	ディスク使用量をマップで視覚化して大きなファイルを整理
-5-hour and weekly usage for Claude Code · Codex	Claude Code · Codexの5時間・週間使用量
+Claude Code, Codex, Antigravity, OpenCode, Duet and Muse usage	Claude Code · Codex · Antigravity · OpenCode · Duet · Muse の使用量
 Token Usage	トークン使用量
 Est. API cost · Tokens · Calls · Cache hit rate · Scans full history once in background on first enable · Excludes compacted Codex logs	API換算額 · トークン · 呼び出し · キャッシュヒット率 · 初回有効時に全履歴をバックグラウンドでスキャン · 圧縮されたCodex履歴は除外
 Token Chart	トークングラフ
@@ -1529,10 +1537,17 @@ Target Language	翻訳先の言語
 Target language (Auto: Korean to English, other languages to Korean)	翻訳先の言語（自動: 韓国語は英語へ、その他は韓国語へ）
 PC language	PCの言語
 Reading screen…	画面を読み取り中…
+Translating with Google Lens…	Google レンズで翻訳中…
+Google Lens · 1 call	Google レンズ · 呼び出し 1 回
+Google Lens · {0} calls	Google レンズ · 呼び出し {0} 回
+{0} · 1 call	{0} · 呼び出し 1 回
+{0} · {1} calls	{0} · 呼び出し {1} 回
+Google Lens unavailable, translated with AI	Google レンズが使えず、AI で翻訳しました
 Bloom Live Translation	Bloom リアルタイム翻訳
 Bloom Translation	Bloom 翻訳
 Live Translation	リアルタイム翻訳
 Translation	翻訳
+Switch translation method (AI or Google Lens, also saved in Settings)	翻訳方法を切り替え（AI または Google レンズ、設定にも保存されます）
 Change translation engine (also saved to Settings)	翻訳エンジンを変更（設定にも保存されます）
 Thinking: {0}	思考 {0}
 Thinking level (higher levels are slower and use more quota · also saved to Settings)	思考レベル（高いほど低速になり使用量が増えます · 設定にも保存されます）
@@ -1540,11 +1555,16 @@ Resume	再開
 Pause	一時停止
 Retranslate	再翻訳
 Read in {0}	{0}で読み取り
-{0} · 1 call	{0} · 呼び出し 1 回
-{0} · {1} calls	{0} · 呼び出し {1} 回
  · Paused	 · 一時停止中
  · Reading every {0:0.#}s	 · {0}秒ごとに読み取り
 Translating…	翻訳中…
+Translate with Google Lens	Google レンズで翻訳
+Sends the translation area to Google Lens to read and translate it. Check these points before using it.	翻訳範囲の画面を Google レンズに送り、読み取って翻訳します。使う前に次の点をご確認ください。
+An image of the translation area is sent to Google.	翻訳範囲の画面の画像が Google に送信されます。
+Google does not publicly offer this method, and its terms do not allow this use.	Google が公開している方法ではなく、Google の利用規約でも許可されていません。
+Google may stop this from working without notice, and frequent use can temporarily block your IP.	Google が予告なく遮断することがあり、頻繁に使うと IP が一時的にブロックされる場合があります。
+It works without signing in to a Google account, and no account details are sent.	Google アカウントにログインせずに送信し、アカウント情報は送りません。
+Use Google Lens	Google レンズを使用
 No Input	入力なし
 Minimum interval is 30 minutes	最短の間隔は30分です
 Maximum interval is 365 days	間隔は最大365日まで設定できます
@@ -1849,9 +1869,8 @@ Unsaved Changes	未保存の変更
 Your edits have not been saved to the file yet. Saving will overwrite the file with this text.	編集内容がまだファイルに保存されていません。保存するとファイルがこの内容で上書きされます。
 Don't save	保存しない
 Checking AI usage…	AI 使用量を取得中…
-Failed to fetch usage · Check your Claude Code, Codex, or Antigravity CLI sign-in and click ↻ to retry	使用量の取得に失敗 · Claude Code、Codex、または Antigravity CLI のログイン状態を確認し、↻ をクリックして再試行してください
+Failed to fetch usage · Check your Claude Code, Codex, Antigravity CLI, or OpenCode sign-in and click ↻ to retry	使用量を取得できませんでした · Claude Code · Codex · Antigravity CLI · OpenCode のログイン状態を確認し、↻ で再取得してください
 Click to switch model group	クリックしてモデルグループを切り替え
- left	 残り
 Move earlier	前へ
 Move later	後ろへ
 Change display name	表示名を変更
@@ -1861,11 +1880,24 @@ Show fewer	表示件数を減らす
 {0} columns	{0}列
 Columns	列
 Window too narrow, showing {0}	ウィンドウが狭いため{0}列で表示
+Needs refresh	要更新
+Received {0}. Updates while T3 runs on both PCs	{0}に取得しました。両方の PC で T3 が起動していれば更新されます。
 {0} ago	{0}前
 Last updated	最終更新
 Signed out — could not fetch usage	ログアウトされているため使用量を取得できませんでした
+Could not fetch the Duet credit · Refresh the claude.ai cookie in Settings > AI Accounts	Duet クレジットを取得できませんでした · 設定 > AI アカウントで claude.ai クッキーを更新してください
+Could not fetch Muse usage · Refresh the muse.ai cookie in Settings > AI Accounts	Muse の使用量を取得できませんでした · 設定 > AI アカウントで muse.ai クッキーを更新してください
+Sign-in needed · run OpenCode to refresh it	ログインが必要です · OpenCode を実行して更新してください
 Sign In Again	再ログイン
+ · {0}pp under the {1}% pace	 · 推奨 {1}% より {0}%p 余裕
+ · +{0}pp over the {1}% pace	 · 推奨 {1}% より +{0}%p 超過
+ · on the {0}% pace	 · 推奨ペース {0}%
  · Resets {0:M/d HH:mm}	 · {0} リセット
+Pace: {0}% left by now	この時点で推奨の残り {0}%
+Pace: {0}% by now	この時点で推奨 {0}%
+ −{0}pp	 −{0}%p
+ +{0}pp	 +{0}%p
+now	まもなく
 Soon	まもなく
 Sun	日
 Mon	月
@@ -2516,6 +2548,13 @@ Antigravity CLI Installation Guide	Antigravity CLI インストール案内
 Install and sign in to agy CLI to view Gemini usage	agy CLI をインストールしてログインすると、Gemini の使用量を確認できます
 Show Claude & GPT limits too	Claude・GPTの上限も一緒に表示
 When off, shows only Gemini 5-hour and weekly limits. When on, switches 2 lines at a time inside the card	オフのときはGeminiの5時間・週間上限のみ表示します。オンにするとカード内で2行ずつ切り替えて表示します
+Web Usage Cards	Web 使用量カード
+Claude Duet Credit	Claude Duet クレジット
+Paste a cookie to show the Claude Duet $500/week credit on Home · Unofficial, subject to change	クッキーを貼り付けると Claude Duet の $500/週クレジットをホームに表示します · 公式 API ではないため変更される場合があります
+Sign in to claude.ai in your browser, open DevTools (F12) > Network, pick any claude.ai request, and paste the sessionKey=... part of its Cookie request header here. The cookie is encrypted and stored only on this PC and used only to read claude.ai usage.	ブラウザで claude.ai にログインし、開発者ツール (F12) > ネットワークで任意の claude.ai リクエストを選び、リクエスト ヘッダーの Cookie から sessionKey=... 部分をコピーして貼り付けてください。クッキーはこの PC にのみ暗号化して保存し、claude.ai の使用量取得にのみ使います。
+Muse (muse.ai)	Muse (muse.ai)
+Paste a cookie to show the muse.ai Free plan's weekly usage on Home · Unofficial, subject to change	クッキーを貼り付けると muse.ai 無料プランの週間使用量をホームに表示します · 公式 API ではないため変更される場合があります
+Sign in to muse.ai in your browser, open DevTools (F12) > Network, pick any muse.ai request, and paste its Cookie request header here. The cookie is encrypted and stored only on this PC and used only to read muse.ai usage.	ブラウザで muse.ai にログインし、開発者ツール (F12) > ネットワークで任意の muse.ai リクエストを選び、リクエスト ヘッダーの Cookie 値をコピーして貼り付けてください。クッキーはこの PC にのみ暗号化して保存し、muse.ai の使用量取得にのみ使います。
 Usage	使用量
 Headless only while fetching: Claude ~470 MB for 4s · Codex ~110 MB for 1s · Antigravity ~170 MB for 3s	取得時のみウィンドウなしで実行: Claude 約 470 MB・4秒 · Codex 約 110 MB・1秒 · Antigravity 約 170 MB・3秒
 Refresh Interval	更新間隔
@@ -2641,6 +2680,12 @@ Change Key	キーを変更
 Delete Key	キーを削除
 Delete the {0} API key and model list from this PC.	この PC から {0} API キーとモデル一覧を削除します。
 Connected. Loaded {0} models.	接続しました。モデルを {0}個読み込みました。
+Cookie saved · Encrypted on this PC only	クッキー保存済み · この PC にのみ暗号化して保存
+Cookie encrypted and stored only on this PC · Used only to read usage	この PC にのみ暗号化して保存されたクッキー · 使用量取得にのみ使用
+Change Cookie	クッキーを変更
+Delete Cookie	クッキーを削除
+Deletes the cookie stored on this PC. Its Home card goes with it.	この PC に保存されたクッキーを削除します。ホームのカードも一緒に消えます。
+Open Site	サイトを開く
 Add Bookmark Folder…	ブックマークフォルダを追加…
 {0} bookmarks found · If your browser isn't listed, choose its profile or User Data folder	見つかったブックマーク {0} 件 · 一覧にないブラウザはプロファイルまたは User Data フォルダを選んでください
 Browser folder to read bookmarks from	ブックマークを読み込むブラウザフォルダ
@@ -3405,17 +3450,3 @@ What's this error?	このエラー何？
 Path not found.	パスがありません
 Everything with just the Win key.	Win キーひとつですべてを。
 Have settings from another PC?	別の PC で使っていた設定があれば
-Needs refresh	要更新
-Received {0}. Updates while T3 runs on both PCs	{0}に取得しました。両方の PC で T3 が起動していれば更新されます。
-Translating with Google Lens…	Google レンズで翻訳中…
-Google Lens · 1 call	Google レンズ · 呼び出し 1 回
-Google Lens · {0} calls	Google レンズ · 呼び出し {0} 回
-Google Lens unavailable, translated with AI	Google レンズが使えず、AI で翻訳しました
-Switch translation method (AI or Google Lens, also saved in Settings)	翻訳方法を切り替え（AI または Google レンズ、設定にも保存されます）
-Translate with Google Lens	Google レンズで翻訳
-Sends the translation area to Google Lens to read and translate it. Check these points before using it.	翻訳範囲の画面を Google レンズに送り、読み取って翻訳します。使う前に次の点をご確認ください。
-An image of the translation area is sent to Google.	翻訳範囲の画面の画像が Google に送信されます。
-Google does not publicly offer this method, and its terms do not allow this use.	Google が公開している方法ではなく、Google の利用規約でも許可されていません。
-Google may stop this from working without notice, and frequent use can temporarily block your IP.	Google が予告なく遮断することがあり、頻繁に使うと IP が一時的にブロックされる場合があります。
-It works without signing in to a Google account, and no account details are sent.	Google アカウントにログインせずに送信し、アカウント情報は送りません。
-Use Google Lens	Google レンズを使用

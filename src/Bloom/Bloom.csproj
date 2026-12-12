@@ -19,7 +19,7 @@
     <Version>1.14.4</Version>
     <!-- this private fork keeps the official version so updates and release notes still line up; the custom build
          says so here (docs/CUSTOM.md), without the SDK's +<commit> suffix -->
-    <InformationalVersion>1.14.4-custom.1</InformationalVersion>
+    <InformationalVersion>1.14.4-custom.2</InformationalVersion>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <Product>Bloom</Product>
     <AssemblyTitle>Bloom</AssemblyTitle>
