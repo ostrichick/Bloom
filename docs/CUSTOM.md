@@ -37,6 +37,10 @@ da490d0  official 1.14.4
   (DPAPI-encrypted through `ApiKeys` under `web-muse`). The action id changes on every deploy: it is kept from the
   last accepted answer and rediscovered from the page chunks when muse.ai refuses it. Protocol mirrors CodexBar's
   bundled `museai.js` provider.
+- **Usage export includes the synthetic cards**: `ai-usage.json` now also carries OpenCode, Duet and Muse entries
+  (limits, sign-in state, and the balance label/amount text) beside the account cards, so other programs on this PC
+  can show them too. Feeds the Paseo Usage Monitor plugin's `bloom` file-source provider registered in
+  `~/.paseo/usage-limits.json`.
 - **Win key hook diagnostics**: `win-key: consumed=… posted=… post-failed=… fired=… requested=…` is logged every 15 s
   while the ordinary hook is on. `requested` counts only the hook's own taps, not the Alt+Space hotkey. A failed
   handoff passes the key through instead of swallowing it. The elevated helper is not counted.
