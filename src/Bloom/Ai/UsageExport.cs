@@ -76,14 +76,24 @@ internal static class UsageExport
         var accounts = new List<Entry>();
         foreach (var c in cards)
         {
-            if (c.Balance is not null) continue; // an API key's card has no limits
+            // the synthetic cards (OpenCode, Duet, Muse) have no AiAccount and may carry a balance line: they are
+            // exported below with their limits and balance text (an API key's balance-only card still is not)
+            bool synthetic = c.Id is OpenCodeUsage.Id or DuetUsage.Id or MuseAiUsage.Id;
+            if (!synthetic && c.Balance is not null) continue; // an API key's card has no limits
             var taken = new HashSet<string>();
             var limits = Ordered(c.Limits).ConvertAll(l => new Cap(l.WindowMins, l.Percent, l.Resets is { } r ? Unix(r) : null, Key(l, taken), l.Title));
             if (c.OtherPc && c.Kind is { } kind)
             {
                 // another PC's account has no AiAccount: no alias, taskbar pick or logo of the user's, its company's logo
                 // as on its card, and an added account's pace (the taskbar dims a number older than twice that)
-                accounts.Add(new Entry(OtherPcId(c.Id), kind, c.Name, c.Plan, null, false, Unix(c.Fetched), AiUsage.ExtraMinutes, limits, null, OfficialLogos.For(kind)));
+                accounts.Add(new Entry(OtherPcId(c.Id), kind, c.Name, c.Plan, null, false, Unix(c.Fetched), AiUsage.ExtraMinutes, limits, null, OfficialLogos.For(kind), null, null));
+                continue;
+            }
+            if (synthetic)
+            {
+                // asked on every pass like a default account; no alias, taskbar pick or logo of the user's
+                int everySynthetic = s.UsageMinutes == 5 ? 5 : 10;
+                accounts.Add(new Entry(c.Id, c.Id, c.Name, c.Plan, null, AiUsage.Failed(c.Id), Unix(c.Fetched), everySynthetic, limits, null, null, c.Balance?.Label, c.Balance?.Amount));
                 continue;
             }
             if (AiAccounts.Find(c.Id) is not { } a) continue;
@@ -91,7 +101,7 @@ internal static class UsageExport
             // the taskbar's pick only while the account still has that limit; the logo the account shows (UsageIcons.Shown)
             string? bar = a.Bar is { } b && limits.Exists(l => l.Key == b) ? b : null;
             string? icon = UsageIcons.Shown(a);
-            accounts.Add(new Entry(a.Id, a.Kind, c.Name, c.Plan, a.Alias is { Length: > 0 } alias ? alias : null, AiUsage.Failed(a.Id), Unix(c.Fetched), every, limits, bar, icon));
+            accounts.Add(new Entry(a.Id, a.Kind, c.Name, c.Plan, a.Alias is { Length: > 0 } alias ? alias : null, AiUsage.Failed(a.Id), Unix(c.Fetched), every, limits, bar, icon, null, null));
         }
         string? tag = s.UsageTag is "name" or "plan" ? s.UsageTag : null; // none is left out
         return new Snapshot(1, "Bloom", now, online, s.UsageLeft ? "left" : "used", accounts, tag);
@@ -152,6 +162,6 @@ internal static class UsageExport
 
     // The file's shape (v 1); the names follow Json.Options (camelCase, null left out).
     private sealed record Snapshot(int V, string App, long WrittenAt, bool Online, string Show, List<Entry> Accounts, string? Tag);
-    private sealed record Entry(string Id, string Kind, string Name, string? Plan, string? Label, bool SignedOut, long FetchedAt, int EveryMins, List<Cap> Limits, string? Bar, string? Icon);
+    private sealed record Entry(string Id, string Kind, string Name, string? Plan, string? Label, bool SignedOut, long FetchedAt, int EveryMins, List<Cap> Limits, string? Bar, string? Icon, string? BalanceLabel, string? BalanceAmount);
     private sealed record Cap(int? Mins, double Used, long? ResetsAt, string? Key, string Name);
 }
