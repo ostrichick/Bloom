@@ -74,6 +74,9 @@ internal static class UsageExport
     {
         var s = Settings.Current;
         var accounts = new List<Entry>();
+        // the synthetic cards again by id (opencode/duet/muse-ai): a reader that wants one specific card reaches it
+        // by key instead of counting accounts (whose order shifts as accounts answer, hide and return)
+        var byKind = new Dictionary<string, Entry>();
         foreach (var c in cards)
         {
             // the synthetic cards (OpenCode, Duet, Muse) have no AiAccount and may carry a balance line: they are
@@ -93,7 +96,9 @@ internal static class UsageExport
             {
                 // asked on every pass like a default account; no alias, taskbar pick or logo of the user's
                 int everySynthetic = s.UsageMinutes == 5 ? 5 : 10;
-                accounts.Add(new Entry(c.Id, c.Id, c.Name, c.Plan, null, AiUsage.Failed(c.Id), Unix(c.Fetched), everySynthetic, limits, null, null, c.Balance?.Label, c.Balance?.Amount));
+                var entry = new Entry(c.Id, c.Id, c.Name, c.Plan, null, AiUsage.Failed(c.Id), Unix(c.Fetched), everySynthetic, limits, null, null, c.Balance?.Label, c.Balance?.Amount);
+                accounts.Add(entry);
+                byKind[c.Id] = entry;
                 continue;
             }
             if (AiAccounts.Find(c.Id) is not { } a) continue;
@@ -104,7 +109,7 @@ internal static class UsageExport
             accounts.Add(new Entry(a.Id, a.Kind, c.Name, c.Plan, a.Alias is { Length: > 0 } alias ? alias : null, AiUsage.Failed(a.Id), Unix(c.Fetched), every, limits, bar, icon, null, null));
         }
         string? tag = s.UsageTag is "name" or "plan" ? s.UsageTag : null; // none is left out
-        return new Snapshot(1, "Bloom", now, online, s.UsageLeft ? "left" : "used", accounts, tag);
+        return new Snapshot(1, "Bloom", now, online, s.UsageLeft ? "left" : "used", accounts, tag, byKind.Count > 0 ? byKind : null);
     }
 
     /// An account's limits the taskbar can show, as the file keys them: "session", "week", "session-<model>",
@@ -161,7 +166,7 @@ internal static class UsageExport
         "other-" + Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(cardId)))[..12];
 
     // The file's shape (v 1); the names follow Json.Options (camelCase, null left out).
-    private sealed record Snapshot(int V, string App, long WrittenAt, bool Online, string Show, List<Entry> Accounts, string? Tag);
+    private sealed record Snapshot(int V, string App, long WrittenAt, bool Online, string Show, List<Entry> Accounts, string? Tag, Dictionary<string, Entry>? Synthetic);
     private sealed record Entry(string Id, string Kind, string Name, string? Plan, string? Label, bool SignedOut, long FetchedAt, int EveryMins, List<Cap> Limits, string? Bar, string? Icon, string? BalanceLabel, string? BalanceAmount);
     private sealed record Cap(int? Mins, double Used, long? ResetsAt, string? Key, string Name);
 }
