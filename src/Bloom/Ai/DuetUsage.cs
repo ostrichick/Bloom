@@ -15,10 +15,12 @@ namespace Bloom.Ai;
 /// card asks the web endpoint with a claude.ai `sessionKey` cookie the user pastes in 설정 > AI 계정 (stored through
 /// ApiKeys, DPAPI-encrypted like an API key, sent only to claude.ai). Not an official API, so it may change.
 /// The pool is the `maple_sundial` block of the web response (verified live 2026-12-12: limit_dollars 500,
-/// used_dollars 78.899, resets_at the weekly reset, ends_at the promo's end); the scan also accepts a `duet`
-/// block, then the $500 pool, then any block with a $100+ limit, so a renamed field still lands on this card, and
+/// used_dollars 78.899, resets_at the weekly reset, ends_at the promo's end); a block is accepted only as that
+/// pool, a `duet` block, or a $500 pool — any other dollar block is some other pool's, not this credit's — and
 /// every organization of the account is asked until one carries it. A response with no pool anywhere (the promo
-/// is over, or the account is not eligible) sets Absent: the card goes away instead of failing forever.
+/// is over, or the account is not eligible) sets Absent: the card goes away instead of failing forever. A
+/// transient failure (429/5xx) on the way anywhere keeps Absent off, so a hiccup shows the failure line for one
+/// interval instead of hiding the card; a 403 is permanent for that organization (an API-only org), not a hiccup.
 internal static class DuetUsage
 {
     public const string Id = "duet";
@@ -49,7 +51,7 @@ internal static class DuetUsage
         try
         {
             var orgs = await OrgUuids(cookie).ConfigureAwait(false);
-            bool answered = false;
+            bool answered = false, hiccup = false;
             foreach (string org in orgs)
             {
                 using var req = new HttpRequestMessage(HttpMethod.Get, $"{Api}/organizations/{org}/usage?cedar_ember=1");
@@ -63,8 +65,11 @@ internal static class DuetUsage
                 }
                 if (!res.IsSuccessStatusCode)
                 {
-                    // an API-only organization answers 403 here: it simply carries no Duet credit, ask the next one
+                    // an API-only organization answers 403 here every time: it carries no Duet credit, ask the next
+                    // one. Anything else (429, 5xx) may be a hiccup on the org that does carry it: the card must not
+                    // vanish for one interval, so Absent stays off below.
                     Log.Write($"ai usage: duet answered {(int)res.StatusCode}");
+                    if (res.StatusCode is not HttpStatusCode.Forbidden) hiccup = true;
                     continue;
                 }
                 answered = true;
@@ -74,7 +79,7 @@ internal static class DuetUsage
                     return card;
                 }
             }
-            Absent = answered;
+            Absent = answered && !hiccup;
             if (answered) Log.Write("ai usage: duet credit pool not in any response");
             return null;
         }
@@ -141,11 +146,12 @@ internal static class DuetUsage
         foreach (var (path, pool) in pools)
         {
             double limit = Num(pool, "limit_dollars") ?? 0;
-            double score = limit >= 100 ? 10 : 0;
-            if (limit == 500) score += 100;
-            if (path.Contains("maple_sundial", StringComparison.OrdinalIgnoreCase)) score += 2000;
-            if (path.Contains("duet", StringComparison.OrdinalIgnoreCase)) score += 1000;
-            if (path.Contains("credit", StringComparison.OrdinalIgnoreCase)) score += 50;
+            // only this credit's own pool qualifies: the verified block, a `duet` block, or a $500 pool. Any other
+            // dollar block is another pool (a leftover credit of some other program), never shown as Duet.
+            bool maple = path.Contains("maple_sundial", StringComparison.OrdinalIgnoreCase);
+            bool duet = path.Contains("duet", StringComparison.OrdinalIgnoreCase);
+            if (!maple && !duet && limit != 500) continue;
+            double score = (maple ? 2000 : 0) + (duet ? 1000 : 0) + (limit == 500 ? 100 : 0);
             if (score > bestScore)
             {
                 (best, bestScore) = ((path, pool), score);
@@ -153,6 +159,9 @@ internal static class DuetUsage
         }
         if (best is not { } found || Num(found.Pool, "limit_dollars") is not { } dollars || dollars <= 0) return null;
         var poolNode = found.Pool;
+        if (Str(poolNode, "ends_at") is { } endsText
+            && DateTimeOffset.TryParse(endsText, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var ends)
+            && ends <= DateTimeOffset.Now) return null; // the promo the pool belongs to is over
         double? usedFromRemaining = Num(poolNode, "remaining_dollars") is { } left ? dollars - left : null;
         double? usedFromUtilization = Num(poolNode, "utilization") is { } u ? u / 100 * dollars : null;
         double used = Num(poolNode, "used_dollars") ?? usedFromRemaining ?? usedFromUtilization ?? 0;

@@ -31,7 +31,7 @@ da490d0  official 1.14.4
   in 설정 > AI 계정 > 웹 사용량 카드 (DPAPI-encrypted through `ApiKeys` under `web-claude`, sent only to claude.ai).
   The dollar pool is found by scanning the response for a `limit_dollars` block (a `duet` block first, then the $500
   pool), shown as a weekly limit row plus a "$used / $limit" balance line. A card whose limit is not $500 is named
-  Claude Credits instead of Claude Duet. The promo ends 2027-01-08; a response with no pool gives no numbers.
+  Claude Credits instead of Claude Duet. The promo ends 2027-01-09 (UTC); a response with no pool gives no numbers.
 - **Muse (muse.ai) card**: the Free plan's weekly allowance and additional tokens, read the way muse.ai's settings
   dialog reads them — a POST of its `fetchSubscriptionAction` server action with the pasted muse.ai Cookie header
   (DPAPI-encrypted through `ApiKeys` under `web-muse`). The action id changes on every deploy: it is kept from the

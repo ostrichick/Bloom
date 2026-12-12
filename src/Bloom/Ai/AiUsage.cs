@@ -81,8 +81,8 @@ internal static class AiUsage
             // mode's made-up cards have none)
             var own = AiAccounts.All.Where(a => !a.Hidden).Select(a => known.GetValueOrDefault(a.Id)).OfType<UsageAccount>().ToList();
             var source = madeUp ?? own.Concat(OtherPc(own)).Concat(SyntheticCard(OpenCodeUsage.Id, "OpenCode"))
-                .Concat(DuetUsage.Absent ? Array.Empty<UsageAccount>() : SyntheticCard(DuetUsage.Id, "Claude Duet"))
-                .Concat(SyntheticCard(MuseAiUsage.Id, "Muse"))
+                .Concat(DuetUsage.Wanted && !DuetUsage.Absent ? SyntheticCard(DuetUsage.Id, "Claude Duet") : Array.Empty<UsageAccount>())
+                .Concat(MuseAiUsage.Wanted ? SyntheticCard(MuseAiUsage.Id, "Muse") : Array.Empty<UsageAccount>())
                 .Concat(ApiBalances.Cards);
             return source.Select(a => a with { Limits = VisibleLimits(a, thirdParty, now) }).ToList();
         }
