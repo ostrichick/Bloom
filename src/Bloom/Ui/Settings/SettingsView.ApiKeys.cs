@@ -112,4 +112,60 @@ internal sealed partial class SettingsView
         int count = ApiCatalog.Models(p.Id).Count;
         ConfirmWindow.Tell(Window.GetWindow(this), p.Name, error ?? Tr($"연결되었습니다. 모델 {count}개를 불러왔습니다.", $"Connected. Loaded {count} models."));
     }
+
+    /// One web usage card's cookie line (설정 > AI 계정, after the API keys): a click opens its menu (change or remove
+    /// the cookie), the ones without a cookie ask for it (CookieWindow). The cookie itself is never shown; the line
+    /// says only that one is stored, encrypted on this PC like an API key (ApiKeys).
+    private void WebCookieRow(string title, string missing, string keyId, string cardId, string pageUrl, string howto, string filter)
+    {
+        bool has = collected is null && ApiKeys.Has(keyId); // collecting reads no keys
+        string status = has ? Tr("쿠키 저장됨 · 이 PC에만 암호화 저장", "Cookie saved · Encrypted on this PC only") : missing;
+        Add(title, status, null, () => WebCookieMenu(title, keyId, cardId, pageUrl, howto), null, filter);
+    }
+
+    /// No cookie yet: the paste entry. Else: another cookie, or the cookie removed (the card goes with it).
+    private void WebCookieMenu(string title, string keyId, string cardId, string pageUrl, string howto)
+    {
+        var owner = Window.GetWindow(this);
+        if (!ApiKeys.Has(keyId))
+        {
+            EnterWebCookie(title, keyId, cardId, pageUrl, howto);
+            return;
+        }
+        switch (ConfirmWindow.Ask(owner, title, Tr("이 PC에만 암호화하여 저장된 쿠키 · 사용량 조회에만 사용", "Cookie encrypted and stored only on this PC · Used only to read usage"),
+            (Tr("쿠키 바꾸기", "Change Cookie"), MessageBoxResult.OK),
+            (Tr("쿠키 삭제", "Delete Cookie"), MessageBoxResult.No),
+            (Tr("닫기", "Close"), MessageBoxResult.Cancel)))
+        {
+            case MessageBoxResult.OK:
+                EnterWebCookie(title, keyId, cardId, pageUrl, howto);
+                break;
+            case MessageBoxResult.No:
+                if (ConfirmWindow.Ask(owner, Tr("쿠키 삭제", "Delete Cookie"), Tr("이 PC에서 저장된 쿠키를 삭제합니다. 홈의 카드도 함께 사라집니다.", "Deletes the cookie stored on this PC. Its Home card goes with it."),
+                    (Tr("삭제", "Delete"), MessageBoxResult.Yes), (Tr("취소", "Cancel"), MessageBoxResult.No)) != MessageBoxResult.Yes) break;
+                _ = RemoveWebCookie(keyId, cardId);
+                break;
+        }
+    }
+
+    private void EnterWebCookie(string title, string keyId, string cardId, string pageUrl, string howto)
+    {
+        if (CookieWindow.Ask(Window.GetWindow(this), title, howto, Tr("사이트 열기", "Open Site"), pageUrl) is not { } cookie) return;
+        _ = StoreWebCookie(keyId, cardId, cookie);
+    }
+
+    private async Task StoreWebCookie(string keyId, string cardId, string cookie)
+    {
+        await ApiKeys.SetAsync(keyId, cookie); // stored before the look, which reads it
+        AiUsage.Forget(cardId); // the old card (or its failure line) goes until the new look answers
+        Build(lastFilter);
+        _ = AiUsage.Refresh();
+    }
+
+    private async Task RemoveWebCookie(string keyId, string cardId)
+    {
+        await ApiKeys.RemoveAsync(keyId); // DPAPI and the file off the UI thread
+        AiUsage.Forget(cardId); // its card on the home goes with it
+        Build(lastFilter);
+    }
 }

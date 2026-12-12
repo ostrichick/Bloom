@@ -10,9 +10,12 @@ namespace Bloom.Ai;
 
 /// The plan usage on the home (AI 사용량), one card per account (Core\AiAccounts): Claude through Claude Code's own
 /// `/usage` (ClaudeUsage), ChatGPT through Codex's app-server (CodexUsage) or, if picked, one HTTPS request with the
-/// account's Codex sign-in (ChatGptLight). Each CLI runs only while it is asked, with no window, and is closed after
-/// it. The default accounts are asked every 5 or 10 minutes (설정 > 홈 화면), added ones every ExtraMinutes; the block's
-/// ↻ asks all of them. Claude accounts go one after another, ChatGPT ones beside them.
+/// account's Codex sign-in (ChatGptLight). Beside the accounts stand the synthetic cards asked over HTTPS only:
+/// OpenCode's Go meters (OpenCodeUsage), the Duet credit pool (DuetUsage) and muse.ai's weekly allowance
+/// (MuseAiUsage), each wanted only while its sign-in/key is there. Each CLI runs only while it is asked, with no
+/// window, and is closed after it. The default accounts are asked every 5 or 10 minutes (설정 > 홈 화면), added
+/// ones every ExtraMinutes; the block's ↻ asks all of them. Claude accounts go one after another, ChatGPT ones
+/// beside them.
 internal static class AiUsage
 {
     /// Added accounts are asked this rarely: each Claude look costs ~470 MB for 4 s, and an account not in use moves little.
@@ -38,11 +41,11 @@ internal static class AiUsage
 
     public static DateTime? Fetched { get; private set; }
 
-    /// Claude Code, Codex, Antigravity CLI, or OpenCode is installed, or an API key has a balance card (ApiBalances):
-    /// the block shows only then. The CLIs are looked up once, again on each refresh (the lookups scan folders, and the
-    /// home asks on every draw).
+    /// Claude Code, Codex, Antigravity CLI, or OpenCode is installed, an API key has a balance card (ApiBalances),
+    /// or a web cookie card is wanted (DuetUsage, MuseAiUsage): the block shows only then. The CLIs are looked up
+    /// once, again on each refresh (the lookups scan folders, and the home asks on every draw).
     public static bool Available => (available ??= Find() is not (null, null, null)) ||
-        (madeUp is null && (ApiBalances.Wanted || OpenCodeUsage.Available));
+        (madeUp is null && (ApiBalances.Wanted || OpenCodeUsage.Available || DuetUsage.Wanted || MuseAiUsage.Wanted));
 
     /// The last look at this account gave nothing (signed out, or the CLI failed); its card keeps the old numbers.
     public static bool Failed(string id) => failed.Contains(id);
@@ -77,7 +80,10 @@ internal static class AiUsage
             // the other PCs' accounts after this PC's, then OpenCode, then the API keys' balance cards (the recording
             // mode's made-up cards have none)
             var own = AiAccounts.All.Where(a => !a.Hidden).Select(a => known.GetValueOrDefault(a.Id)).OfType<UsageAccount>().ToList();
-            var source = madeUp ?? own.Concat(OtherPc(own)).Concat(SyntheticCard(OpenCodeUsage.Id, "OpenCode")).Concat(ApiBalances.Cards);
+            var source = madeUp ?? own.Concat(OtherPc(own)).Concat(SyntheticCard(OpenCodeUsage.Id, "OpenCode"))
+                .Concat(DuetUsage.Absent ? Array.Empty<UsageAccount>() : SyntheticCard(DuetUsage.Id, "Claude Duet"))
+                .Concat(SyntheticCard(MuseAiUsage.Id, "Muse"))
+                .Concat(ApiBalances.Cards);
             return source.Select(a => a with { Limits = VisibleLimits(a, thirdParty, now) }).ToList();
         }
     }
@@ -207,6 +213,10 @@ internal static class AiUsage
         available = claudeCli is not null || codexCli is not null || agyCli is not null; // installed or removed since the last look
         bool opencodeOn = OpenCodeUsage.Available;
         if (!opencodeOn && (known.ContainsKey(OpenCodeUsage.Id) || failed.Contains(OpenCodeUsage.Id))) Forget(OpenCodeUsage.Id);
+        bool duetOn = DuetUsage.Wanted;
+        if (!duetOn && (known.ContainsKey(DuetUsage.Id) || failed.Contains(DuetUsage.Id))) Forget(DuetUsage.Id);
+        bool museOn = MuseAiUsage.Wanted;
+        if (!museOn && (known.ContainsKey(MuseAiUsage.Id) || failed.Contains(MuseAiUsage.Id))) Forget(MuseAiUsage.Id);
         var now = DateTime.Now;
         var shown = AiAccounts.All.Where(a => !a.Hidden).ToList();
         // the accounts T3 reports (설정 > AI 'T3에서 사용량 받기'): T3's numbers at every pass, no CLI of Bloom's for them
@@ -227,8 +237,12 @@ internal static class AiUsage
         var m = Task.Run(() => Each(due.Where(a => a.Kind == "gemini").ToList(), gemini));
         var opencode = Task.Run(() => Each(new List<AiAccount> { new() { Id = OpenCodeUsage.Id, Kind = OpenCodeUsage.Id } },
             opencodeOn ? _ => OpenCodeUsage.Ask() : null));
+        var duet = Task.Run(() => Each(new List<AiAccount> { new() { Id = DuetUsage.Id, Kind = DuetUsage.Id } },
+            duetOn ? _ => DuetUsage.Ask() : null));
+        var muse = Task.Run(() => Each(new List<AiAccount> { new() { Id = MuseAiUsage.Id, Kind = MuseAiUsage.Id } },
+            museOn ? _ => MuseAiUsage.Ask() : null));
         var b = Task.Run(() => Balances()); // the API keys' balances beside them: one HTTPS request each, no CLI
-        if (await c | await g | await m | await opencode | await b | fromT3.Count > 0 | linked.Count > 0) Fetched = DateTime.Now;
+        if (await c | await g | await m | await opencode | await duet | await muse | await b | fromT3.Count > 0 | linked.Count > 0) Fetched = DateTime.Now;
     }
 
     /// The accounts a pass asks: none T3 reports (`fromT3`); the default ones every pass, the added ones when `all` or

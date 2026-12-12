@@ -25,6 +25,18 @@ da490d0  official 1.14.4
     switch); the card keeps its last numbers.
 - **River and Inception API providers**: River's own inference endpoint with the current DeepSeek release preferred,
   and Inception's `mercury-3`.
+- **Claude Duet credit card**: the Duet promotional credit ($500/week) from claude.ai's web usage response. Neither
+  `claude -p /usage` nor the OAuth usage API carries it on an eligible Pro account (every credit block there is null),
+  so the card asks `claude.ai/api/organizations/{org}/usage?cedar_ember=1` with a `sessionKey` cookie the user pastes
+  in 설정 > AI 계정 > 웹 사용량 카드 (DPAPI-encrypted through `ApiKeys` under `web-claude`, sent only to claude.ai).
+  The dollar pool is found by scanning the response for a `limit_dollars` block (a `duet` block first, then the $500
+  pool), shown as a weekly limit row plus a "$used / $limit" balance line. A card whose limit is not $500 is named
+  Claude Credits instead of Claude Duet. The promo ends 2027-01-08; a response with no pool gives no numbers.
+- **Muse (muse.ai) card**: the Free plan's weekly allowance and additional tokens, read the way muse.ai's settings
+  dialog reads them — a POST of its `fetchSubscriptionAction` server action with the pasted muse.ai Cookie header
+  (DPAPI-encrypted through `ApiKeys` under `web-muse`). The action id changes on every deploy: it is kept from the
+  last accepted answer and rediscovered from the page chunks when muse.ai refuses it. Protocol mirrors CodexBar's
+  bundled `museai.js` provider.
 - **Win key hook diagnostics**: `win-key: consumed=… posted=… post-failed=… fired=… requested=…` is logged every 15 s
   while the ordinary hook is on. `requested` counts only the hook's own taps, not the Alt+Space hotkey. A failed
   handoff passes the key through instead of swallowing it. The elevated helper is not counted.
@@ -36,7 +48,7 @@ during this rebase so the two do not fight over the same card.
 ## Version and updates
 
 - `<Version>` stays `1.14.4` so the official release notes and update check keep working. The custom build is marked
-  only by `<InformationalVersion>1.14.4-custom.1</InformationalVersion>` (no `+<commit>` suffix).
+  only by `<InformationalVersion>1.14.4-custom.2</InformationalVersion>` (no `+<commit>` suffix).
 - 설정 › 정보 still shows `1.14.4`, because `ReleaseNotes.Current` reads the numeric assembly version.
 - **Do not install this build with the setup file if the custom features must survive**: the installed app updates
   itself from the official repository and an official release would replace it. Development runs with
