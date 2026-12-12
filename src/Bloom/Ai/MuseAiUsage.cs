@@ -103,6 +103,7 @@ internal static class MuseAiUsage
             {
                 if (SignedOut(kept))
                 {
+                    Log.Write($"ai usage: museai sign-in refused ({kept.Status})");
                     ClearAction();
                     return (null, "");
                 }
@@ -125,6 +126,7 @@ internal static class MuseAiUsage
         }
         if (id is null)
         {
+            Log.Write("ai usage: museai discovery gave nothing; next try in 15 min");
             lock (Gate) discoveryRetryAfter = DateTime.Now.AddMinutes(15);
             return (null, "");
         }
@@ -136,7 +138,11 @@ internal static class MuseAiUsage
             Log.Write("ai usage: museai subscription action changed");
             return (null, "");
         }
-        if (SignedOut(fresh)) return (null, "");
+        if (SignedOut(fresh))
+        {
+            Log.Write($"ai usage: museai sign-in refused ({fresh.Status})");
+            return (null, "");
+        }
         return (fresh.Status, fresh.Body);
     }
 
@@ -174,7 +180,11 @@ internal static class MuseAiUsage
         using var res = await Http.SendAsync(req).ConfigureAwait(false);
         string page = await res.Content.ReadAsStringAsync().ConfigureAwait(false);
         var pageAnswer = new Answer((int)res.StatusCode, page, res.Headers.Location?.ToString());
-        if (SignedOut(pageAnswer)) return null;
+        if (SignedOut(pageAnswer))
+        {
+            Log.Write($"ai usage: museai page sign-in refused ({(int)res.StatusCode})");
+            return null;
+        }
         if (res.StatusCode != HttpStatusCode.OK)
         {
             Log.Write($"ai usage: museai page answered {(int)res.StatusCode}");
@@ -311,8 +321,10 @@ internal static class MuseAiUsage
 
     private static HttpClient MakeClient()
     {
-        // a fixed browser-shaped endpoint: a redirect would forward the cookie somewhere Bloom did not name
-        var http = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromSeconds(20) };
+        // a fixed browser-shaped endpoint: a redirect would forward the cookie somewhere Bloom did not name.
+        // 45 s: muse.ai answers slowly sometimes, and a 20 s timeout once kept the card failed for an hour
+        // (each retry landed in the discovery cooldown after the first silent signed-out answer).
+        var http = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromSeconds(45) };
         http.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36");
         return http;
     }
