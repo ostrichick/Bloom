@@ -40,6 +40,7 @@ internal static class MuseAiUsage
 
     private static readonly object Gate = new();
     private static string? actionId; // the last action id muse.ai accepted; a refused one is dropped at once
+    private static DateTime discoveryRetryAfter; // after a failed discovery: the crawl waits this long before the next
 
     /// A muse.ai cookie is stored: the card is wanted (and the usage block shows for it alone).
     public static bool Wanted => ApiKeys.Has(KeyId);
@@ -59,7 +60,9 @@ internal static class MuseAiUsage
                 Log.Write($"ai usage: museai answered {status.Value}");
                 return null;
             }
-            return ParseFlight(body, DateTime.Now);
+            var card = ParseFlight(body, DateTime.Now);
+            if (card is null) ClearAction(); // a 200 the parser cannot use: the kept id may be spent, rediscover next look
+            return card;
         }
         catch (Exception e)
         {
@@ -107,8 +110,24 @@ internal static class MuseAiUsage
             }
             ClearAction();
         }
-        id = await Discover(cookie).ConfigureAwait(false);
-        if (id is null) return (null, "");
+        lock (Gate)
+        {
+            if (DateTime.Now < discoveryRetryAfter) return (null, ""); // a failed crawl is not retried every look
+        }
+        try
+        {
+            id = await Discover(cookie).ConfigureAwait(false);
+        }
+        catch (Exception e)
+        {
+            Log.Write("ai usage: museai discovery - " + e.GetType().Name);
+            id = null;
+        }
+        if (id is null)
+        {
+            lock (Gate) discoveryRetryAfter = DateTime.Now.AddMinutes(15);
+            return (null, "");
+        }
         lock (Gate) actionId = id;
         var fresh = await Post(cookie, id).ConfigureAwait(false);
         if (NeedsRediscovery(fresh))
@@ -200,7 +219,8 @@ internal static class MuseAiUsage
             using var req = new HttpRequestMessage(HttpMethod.Get, Origin + path);
             req.Headers.Accept.ParseAdd("*/*");
             using var res = await Http.SendAsync(req).ConfigureAwait(false);
-            return res.StatusCode == HttpStatusCode.OK ? await res.Content.ReadAsStringAsync().ConfigureAwait(false) : "";
+            if (res.StatusCode != HttpStatusCode.OK || res.Content.Headers.ContentLength is > 8 * 1024 * 1024) return "";
+            return await res.Content.ReadAsStringAsync().ConfigureAwait(false);
         }
         catch (Exception e) when (e is HttpRequestException or TaskCanceledException)
         {
@@ -249,11 +269,13 @@ internal static class MuseAiUsage
         if (plan is null && sub["tier"] is JsonObject tier) plan = Str(tier, "name");
         var limits = new List<UsageLimit>(1) { new(Tr("주간", "Weekly"), Math.Clamp(percent, 0, 100), UnixSeconds(usage["resetsAt"]), UsageLimit.WeekMins) };
         UsageBalance? balance = null;
-        if (Num(sub, "topupBalance") is { } left && Num(sub, "topupTotal") is { } total && total > 0)
+        // the balance line words itself from muse.ai's own row label: its unit (tokens vs micro-dollars) is not
+        // confirmed, and no label means no line rather than a guessed conversion
+        if (Num(sub, "topupBalance") is { } left && Num(sub, "topupTotal") is { } total && total > 0
+            && Str(sub, "topupRowValueLabel") is { } rowValue)
         {
             string label = Str(sub, "topupRowLabel") ?? Tr("추가 토큰", "Additional tokens");
-            string amount = TokensLeft(Str(sub, "topupRowValueLabel")) ?? Str(sub, "topupRowValueLabel")
-                ?? ApiBalances.Money((decimal)Math.Round(left / 1e6, 2), "USD") + Tr(" 남음", " left");
+            string amount = TokensLeft(rowValue) ?? rowValue;
             balance = new UsageBalance(label, amount, Tr("주간 한도와 별개의 추가 토큰입니다.", "Additional tokens, separate from the weekly allowance."));
         }
         return new UsageAccount("Muse", plan, limits, now) { Id = Id, Balance = balance };
