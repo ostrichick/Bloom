@@ -115,7 +115,6 @@ No response from Claude. Please try again.	Claude 未返回响应。请重试。
 Could not read the icon. Please draw it again.	无法读取图标。请重新绘制。
 Additional tokens	额外令牌
 Additional tokens, separate from the weekly allowance.	独立于每周限额的额外令牌。
-{0} tokens left	剩余 {0} 个令牌
 Default model	默认模型
 Trimming long tool outputs as the chat grew long…	对话较长，正在精简较长的工具输出…
 Summarizing earlier messages as the chat grew long…	对话较长，正在总结前文内容…

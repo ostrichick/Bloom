@@ -285,7 +285,7 @@ internal static class MuseAiUsage
             && Str(sub, "topupRowValueLabel") is { } rowValue)
         {
             string label = Str(sub, "topupRowLabel") ?? Tr("추가 토큰", "Additional tokens");
-            string amount = ExactTokensLeft(rowValue) ?? TokensLeft(rowValue) ?? rowValue;
+            string amount = TokensLeft(rowValue) ?? rowValue;
             balance = new UsageBalance(label, amount, Tr("주간 한도와 별개의 추가 토큰입니다.", "Additional tokens, separate from the weekly allowance."));
         }
         return new UsageAccount("Muse", plan, limits, now) { Id = Id, Balance = balance };
@@ -316,32 +316,10 @@ internal static class MuseAiUsage
     }
 
     /// "0% used (300억 tokens left)" → the parenthesised tokens-left words; null when the label carries none.
+    /// The server's own abbreviation ("30B", "300억개") stands as-is: expanding it to full digits would
+    /// pretend a precision the rounded label does not have.
     private static string? TokensLeft(string? label) =>
         label is null ? null : TokensLeftPattern.Match(label) is { Success: true } m ? m.Groups[1].Value : null;
-
-    // a count with its scale suffix ("30B", "300억", "1.5M") or a plain long number beside the token word
-    private static readonly Regex TokenCount = new(@"([\d][\d,]*(?:\.\d+)?)\s*(억|만|B|M|K)\b|([\d][\d,]{3,})\s*(?:토큰|tokens?)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(5));
-
-    /// The label's count spelled out in full ("30,000,000,000 tokens left") instead of its abbreviated
-    /// form ("30B tokens left", "토큰 300억개 남음"); null when the label carries no count. The server's
-    /// figure is itself rounded to its suffix, so the tail digits are the suffix's, not a fresher measure.
-    private static string? ExactTokensLeft(string label)
-    {
-        var m = TokenCount.Match(label);
-        if (!m.Success) return null;
-        string digits = m.Groups[3].Success ? m.Groups[3].Value : m.Groups[1].Value;
-        if (!double.TryParse(digits.Replace(",", ""), NumberStyles.Float, CultureInfo.InvariantCulture, out double value) || value < 0) return null;
-        double scale = m.Groups[3].Success ? 1 : m.Groups[2].Value switch
-        {
-            "억" => 100_000_000,
-            "만" => 10_000,
-            "B" or "b" => 1_000_000_000,
-            "M" or "m" => 1_000_000,
-            _ => 1_000, // K
-        };
-        string n = Math.Round(value * scale).ToString("N0", CultureInfo.InvariantCulture);
-        return Tr($"{n} 토큰 남음", $"{n} tokens left");
-    }
 
     private static HttpClient MakeClient()
     {
@@ -350,6 +328,8 @@ internal static class MuseAiUsage
         // (each retry landed in the discovery cooldown after the first silent signed-out answer).
         var http = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromSeconds(45) };
         http.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36");
+        // the row labels come back in the requested language ("토큰 290억개 남음"), as the browser sends it
+        http.DefaultRequestHeaders.AcceptLanguage.ParseAdd("ko-KR,ko;q=0.9,en;q=0.8");
         return http;
     }
 
