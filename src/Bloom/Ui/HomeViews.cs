@@ -153,7 +153,9 @@ internal static class HomeViews
         if (left)
             right.Inlines.Add(new System.Windows.Documents.Run(Tr(" 남음", " left")) { FontFamily = Theme.Sans, FontSize = 11, Foreground = Theme.P.TextDim });
         var pace = Pace(l, DateTime.Now);
-        if (pace is { } pc)
+        // the pace note in text only while the reset is within a day: the precise "6일 5시간 12분" beside it
+        // crowds the label out on a narrow card (the bar's pace tick stays either way, and the tooltip has both)
+        if (pace is { } pc && (l.Resets is not { } resetAt || resetAt - DateTime.Now < TimeSpan.FromDays(1)))
             right.Inlines.Add(PaceRun(l.Percent, pc));
         if (l.Resets is { } r)
             right.Inlines.Add(new System.Windows.Documents.Run(" " + DurationShort(r - DateTime.Now)) { FontFamily = Theme.Sans, FontSize = 10.5, Foreground = Theme.P.TextFaint });
@@ -585,16 +587,16 @@ internal static class HomeViews
     internal static int PaceSide((double Expected, double Delta) pace) =>
         pace.Delta < -PaceBand ? -1 : pace.Delta > PaceBand ? 1 : 0;
 
-    /// The same span in the card's own room: "2시간 59분" is too wide beside the percent and the pace note on a
-    /// four-card row, so the reset line rounds up and uses the compact h/m/d ("3h", "12d"), in both languages; the
-    /// tooltip has the exact local time.
+    /// The span until a reset, to the minute in compact units ("2h 59m", "6d 5h 12m") in both languages; the
+    /// tooltip has the exact local time as well. It used to round up to whole days/hours ("3h", "12d") for room
+    /// beside the percent and pace note; the precise compact form keeps the minute without the width of words.
     internal static string DurationShort(TimeSpan t)
     {
         if (t.TotalMinutes < 1) return Tr("곧", "now");
         int minutes = (int)t.TotalMinutes;
         int days = minutes / 1440, hours = minutes / 60 % 24, remainder = minutes % 60;
-        if (days > 0) return $"{days + (hours > 0 || remainder > 0 ? 1 : 0)}d";
-        if (hours > 0) return $"{hours + (remainder > 0 ? 1 : 0)}h";
+        if (days > 0) return $"{days}d {hours}h {remainder}m";
+        if (hours > 0) return $"{hours}h {remainder}m";
         return $"{remainder}m";
     }
 

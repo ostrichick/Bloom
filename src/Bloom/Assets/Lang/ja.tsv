@@ -114,8 +114,8 @@ Cannot generate icons in recording mode	録画モードではアイコンを生�
 No response from Claude. Please try again.	Claude からの応答がありません。再試行してください。
 Could not read the icon. Please draw it again.	アイコンを読み取れませんでした。もう一度描いてください。
 Additional tokens	追加トークン
- left	 残り
 Additional tokens, separate from the weekly allowance.	週間上限とは別枠の追加トークンです。
+{0} tokens left	{0} トークン残り
 Default model	既定のモデル
 Trimming long tool outputs as the chat grew long…	会話が長くなったため長いツール結果を整理中…
 Summarizing earlier messages as the chat grew long…	会話が長くなったため前半を要約中…
@@ -1871,6 +1871,7 @@ Don't save	保存しない
 Checking AI usage…	AI 使用量を取得中…
 Failed to fetch usage · Check your Claude Code, Codex, Antigravity CLI, or OpenCode sign-in and click ↻ to retry	使用量を取得できませんでした · Claude Code · Codex · Antigravity CLI · OpenCode のログイン状態を確認し、↻ で再取得してください
 Click to switch model group	クリックしてモデルグループを切り替え
+ left	 残り
 Move earlier	前へ
 Move later	後ろへ
 Change display name	表示名を変更

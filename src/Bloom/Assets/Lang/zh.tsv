@@ -114,8 +114,8 @@ Cannot generate icons in recording mode	录制模式下无法生成图标
 No response from Claude. Please try again.	Claude 未返回响应。请重试。
 Could not read the icon. Please draw it again.	无法读取图标。请重新绘制。
 Additional tokens	额外令牌
- left	 剩余
 Additional tokens, separate from the weekly allowance.	独立于每周限额的额外令牌。
+{0} tokens left	剩余 {0} 个令牌
 Default model	默认模型
 Trimming long tool outputs as the chat grew long…	对话较长，正在精简较长的工具输出…
 Summarizing earlier messages as the chat grew long…	对话较长，正在总结前文内容…
@@ -1871,6 +1871,7 @@ Don't save	不保存
 Checking AI usage…	正在查询 AI 用量…
 Failed to fetch usage · Check your Claude Code, Codex, Antigravity CLI, or OpenCode sign-in and click ↻ to retry	无法获取用量 · 请检查 Claude Code · Codex · Antigravity CLI · OpenCode 的登录状态，并点 ↻ 重试
 Click to switch model group	点击切换模型分组
+ left	 剩余
 Move earlier	前移
 Move later	后移
 Change display name	修改显示名称
