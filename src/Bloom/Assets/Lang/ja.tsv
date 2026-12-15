@@ -115,7 +115,6 @@ No response from Claude. Please try again.	Claude からの応答がありませ
 Could not read the icon. Please draw it again.	アイコンを読み取れませんでした。もう一度描いてください。
 Additional tokens	追加トークン
 Additional tokens, separate from the weekly allowance.	週間上限とは別枠の追加トークンです。
-{0} tokens left	{0} トークン残り
 Default model	既定のモデル
 Trimming long tool outputs as the chat grew long…	会話が長くなったため長いツール結果を整理中…
 Summarizing earlier messages as the chat grew long…	会話が長くなったため前半を要約中…
