@@ -4,10 +4,11 @@
 local features on top of the official tag, so an upstream update stays a short rebase:
 
 ```
-da490d0  official 1.14.4
+3467217  official 1.17.0
     └── Custom: usage pace, OpenCode usage card, River and Inception providers, Win key hook diagnostics
-          └── Custom: 1.14.4-custom.1 identification and notes
+          └── Custom: 1.17.0-custom.1 identification and notes
                 └── Fix OpenCode failure card and home edit tools
+                └── Custom: Claude Duet and Muse usage cards, export, diagnostics
 ```
 
 ## What is custom
@@ -51,9 +52,9 @@ during this rebase so the two do not fight over the same card.
 
 ## Version and updates
 
-- `<Version>` stays `1.14.4` so the official release notes and update check keep working. The custom build is marked
-  only by `<InformationalVersion>1.14.4-custom.2</InformationalVersion>` (no `+<commit>` suffix).
-- 설정 › 정보 still shows `1.14.4`, because `ReleaseNotes.Current` reads the numeric assembly version.
+- `<Version>` stays `1.17.0` so the official release notes and update check keep working. The custom build is marked
+  only by `<InformationalVersion>1.17.0-custom.1</InformationalVersion>` (no `+<commit>` suffix).
+- 설정 › 정보 still shows `1.17.0`, because `ReleaseNotes.Current` reads the numeric assembly version.
 - **Do not install this build with the setup file if the custom features must survive**: the installed app updates
   itself from the official repository and an official release would replace it. Development runs with
   `Bloom.exe --data <folder>` do not update themselves.
@@ -72,7 +73,7 @@ during this rebase so the two do not fight over the same card.
 
 4. Resolve conflicts in `AiUsage.cs`, `HomeViews.cs`, `Core/Home.cs`, `Host.cs`, `SettingsView.Accounts.cs` and
    `Bloom.csproj` (River/Inception and the Win key hook have been stable).
-5. Keep the two commits above; bump `1.14.4-custom.N` when the custom side changes.
+5. Keep the custom commits above; bump `1.17.0-custom.N` when the custom side changes.
 6. Build and test (below), then switch `main` only after the result is verified.
 
 ## Tests and QA
